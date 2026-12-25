@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.codelab"
+    android:versionCode="168"
+    android:versionName="1.0.0">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="23" />
+    <application
+        android:label="i学编程"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:allowBackup="true">
+        <service
+            android:name=".CompilerDownloadService"
+            android:exported="false" />
+        <service
+            android:name=".AiConvertService"
+            android:exported="false" />
+        <activity
+            android:name=".MainActivity"
+            android:label="i学编程"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize" />
+        <activity-alias
+            android:name=".IconDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_dark"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_light"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOneDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_onedark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconVSCode"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_vscode"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconDracula"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_dracula"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconGithub"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_github"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconSolarized"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_solarized"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconCatppuccin"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_catppuccin"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconGruvbox"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_gruvbox"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconOneLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_onelight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconShuaWarmLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuawarmlight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaWarmDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuawarmdark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaInkLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuainklight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaInkDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuainkdark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaSwissLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuaswisslight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaSwissDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuaswissdark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaClassicLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuaclassiclight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaClassicDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuaclassicdark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaOxfordLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuaoxfordlight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaOxfordDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuaoxforddark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaNordicLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuanordiclight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaNordicDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuanordicdark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaSakuraLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuasakuralight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaSakuraDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuasakuradark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaCreamLight"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuacreamlight"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconShuaCreamDark"
+            android:targetActivity=".MainActivity"
+            android:label="i学编程"
+            android:icon="@mipmap/ic_launcher_shuacreamdark"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+    </application>
+</manifest>

@@ -1,0 +1,15 @@
+# Build outputs / local signing material
+build/
+*.keystore
+*.idsig
+*.apk
+!release/*.apk
+
+# IDE / cache
+.gradle/
+.idea/
+*.iml
+.vscode/
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,161 @@
+{
+  "id": "bank:demo-cpp",
+  "title": "示例题库：C++ 基础",
+  "description": "独立题库数据，仅用于题库模式练习，不会出现在我的考试。",
+  "kind": "bank",
+  "practiceConfig": {
+    "counts": {
+      "single": 4,
+      "multiple": 2,
+      "judge": 3,
+      "code": 1
+    },
+    "timeLimitMinutes": 20
+  },
+  "questions": [
+    {
+      "id": "bank-q1",
+      "type": "single",
+      "stem": "在 C++ 中，`if (5)` 的条件结果是？",
+      "options": [
+        "真",
+        "假",
+        "编译错误",
+        "未定义"
+      ],
+      "answer": "A",
+      "points": 10,
+      "explanation": "C++ 里非零数值会转换成 true，所以 if (5) 会执行。"
+    },
+    {
+      "id": "bank-q2",
+      "type": "single",
+      "stem": "在 C++ 中，`sizeof('a')` 的值是？",
+      "options": [
+        "1",
+        "2",
+        "4",
+        "8"
+      ],
+      "answer": "A",
+      "points": 10,
+      "explanation": "C++ 的字符字面量 'a' 类型是 char，sizeof 为 1；C 语言里它是 int。"
+    },
+    {
+      "id": "bank-q3",
+      "type": "single",
+      "stem": "下面这段程序输出什么？\n\n```cpp\n#include <iostream>\nusing namespace std;\nint main(){ int x = 4; cout << x * 3; return 0; }\n```",
+      "options": [
+        "7",
+        "12",
+        "34",
+        "编译错误"
+      ],
+      "answer": "B",
+      "points": 10,
+      "explanation": "x=4，x*3=12。"
+    },
+    {
+      "id": "bank-q4",
+      "type": "single",
+      "stem": "在 C++ 中，表达式 `0.1 + 0.2 == 0.3` 的结果是？",
+      "options": [
+        "true",
+        "false",
+        "编译错误",
+        "未定义"
+      ],
+      "answer": "B",
+      "points": 10,
+      "explanation": "浮点数通常不能精确表示 0.1 和 0.2，结果不等于 0.3。"
+    },
+    {
+      "id": "bank-q5",
+      "type": "multiple",
+      "stem": "下列哪些是合法的 C++ 标识符？",
+      "options": [
+        "_count",
+        "2sum",
+        "int",
+        "myVar"
+      ],
+      "answer": [
+        "A",
+        "D"
+      ],
+      "points": 20,
+      "explanation": "_count 和 myVar 合法；2sum 不能以数字开头，int 是关键字。"
+    },
+    {
+      "id": "bank-q6",
+      "type": "multiple",
+      "stem": "关于 `std::vector<int> v`，下列哪些说法正确？",
+      "options": [
+        "v.push_back(1) 可以添加元素",
+        "v.size() 返回元素个数",
+        "v.reserve(10) 会直接把 size 变成 10",
+        "v 可以动态扩容"
+      ],
+      "answer": [
+        "A",
+        "B",
+        "D"
+      ],
+      "points": 20,
+      "explanation": "reserve 只预分配容量，不改变 size；push_back 可以添加元素，vector 可以扩容。"
+    },
+    {
+      "id": "bank-q7",
+      "type": "judge",
+      "stem": "std::endl 在换行的同时会刷新输出缓冲区。",
+      "answer": true,
+      "points": 10,
+      "explanation": "std::endl 会输出换行并刷新缓冲区；普通换行符不一定会刷新。"
+    },
+    {
+      "id": "bank-q8",
+      "type": "judge",
+      "stem": "对内置数组，a[i] 和 i[a] 在语法上等价。",
+      "answer": true,
+      "points": 10,
+      "explanation": "下标运算符等价于 *(a + i)，所以 a[i] 和 i[a] 等价。"
+    },
+    {
+      "id": "bank-q9",
+      "type": "judge",
+      "stem": "用 new[] 分配的数组，应该用 delete[] 释放。",
+      "answer": true,
+      "points": 10,
+      "explanation": "new[] 和 delete[] 必须配对使用。"
+    },
+    {
+      "id": "bank-q10",
+      "type": "code",
+      "stem": "编写程序：读入两个整数 a 和 b，输出 a+b。\n\n```cpp\n#include <iostream>\nusing namespace std;\nint main(){\n    // 在这里补全\n    return 0;\n}\n```",
+      "reference": "用 cin 读入 a、b，再输出 a+b。",
+      "allowCode": true,
+      "allowTest": true,
+      "grading": "tests",
+      "language": "cpp",
+      "points": 40,
+      "tests": [
+        {
+          "input": "1 2\n",
+          "output": "3\n",
+          "points": 10
+        },
+        {
+          "input": "10 20\n",
+          "output": "30\n",
+          "points": 15
+        },
+        {
+          "input": "-3 8\n",
+          "output": "5\n",
+          "points": 15
+        }
+      ],
+      "explanation": "用 cin 读入 a、b，再输出 a+b；不要输出额外提示语。"
+    }
+  ]
+}
