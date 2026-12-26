@@ -11690,6 +11690,58 @@ SOFTWARE.
       });
     }
 
+    function contentEditorOptionText(option){
+      if (option && typeof option === 'object') {
+        if (option.text != null) return String(option.text);
+        if (option.label != null) return String(option.label);
+        if (option.content != null) return String(option.content);
+      }
+      return String(option == null ? '' : option);
+    }
+    function mergeAiQuestion(original, updated){
+      if (!original || typeof original !== 'object') throw new Error('原题目格式不正确');
+      if (!updated || typeof updated !== 'object' || Array.isArray(updated)) throw new Error('AI 优化结果缺少题目');
+      if (original.id != null && updated.id != null && String(original.id) !== String(updated.id)) throw new Error('AI 优化结果题目顺序或 ID 发生变化，已取消，原内容未改动');
+      if (original.type && updated.type && String(original.type) !== String(updated.type)) throw new Error('AI 优化结果题型发生变化，已取消，原内容未改动');
+      var out = JSON.parse(JSON.stringify(original));
+      ['stem','explanation','reference','program','programStem'].forEach(function(field){
+        if (typeof updated[field] === 'string') out[field] = updated[field];
+      });
+      if (Array.isArray(original.options) && Array.isArray(updated.options) && updated.options.length === original.options.length) {
+        out.options = original.options.map(function(opt, i){
+          var text = contentEditorOptionText(updated.options[i]);
+          if (opt && typeof opt === 'object') {
+            var copy = JSON.parse(JSON.stringify(opt));
+            if (copy.text != null || text !== '') copy.text = text;
+            return copy;
+          }
+          return text;
+        });
+      }
+      if (Array.isArray(original.subQuestions)) {
+        if (!Array.isArray(updated.subQuestions) || updated.subQuestions.length !== original.subQuestions.length) throw new Error('AI 优化结果子题数量发生变化，已取消，原内容未改动');
+        out.subQuestions = original.subQuestions.map(function(sub, i){ return mergeAiQuestion(sub, updated.subQuestions[i]); });
+      } else if (Array.isArray(updated.subQuestions) && updated.subQuestions.length) {
+        throw new Error('AI 优化结果题目结构发生变化，已取消，原内容未改动');
+      }
+      return out;
+    }
+    function mergeAiEditorResult(original, parsed){
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('AI 优化结果不是 JSON 对象');
+      if (kind === 'exam' || kind === 'bank' || kind === 'chapter') {
+        if (!Array.isArray(original.questions) || !Array.isArray(parsed.questions)) throw new Error('AI 优化结果缺少 questions 数组');
+        if (original.questions.length !== parsed.questions.length) throw new Error('AI 优化结果题目数量发生变化，已取消，原内容未改动');
+        var out = JSON.parse(JSON.stringify(original));
+        out.questions = original.questions.map(function(q, i){ return mergeAiQuestion(q, parsed.questions[i]); });
+        if (kind === 'chapter') {
+          if (typeof parsed.content === 'string') out.content = parsed.content;
+          if (typeof parsed.note === 'string') out.note = parsed.note;
+        }
+        return out;
+      }
+      if (kind === 'question') return mergeAiQuestion(original, parsed);
+      return parsed;
+    }
     async function aiOptimize(){
       if (editorState.aiBusy) return;
       var current = parseCurrent();
@@ -11725,11 +11777,11 @@ SOFTWARE.
         if (kind === 'exam' || kind === 'bank' || kind === 'chapter') {
           if (!Array.isArray(parsed.questions)) throw new Error('AI 优化结果缺少 questions 数组');
         }
-        draft = parsed;
+        draft = mergeAiEditorResult(current, parsed);
         setTextFromDraft();
         syncFields();
         renderPermissions();
-        showMsg('AI 优化完成，请检查后点击保存。', 'ok');
+        showMsg('AI 优化完成，已保留原测试点、分值、答案和题目结构，请检查后点击保存。', 'ok');
       } catch (e) {
         showMsg((e && e.message) || 'AI 优化失败', 'err');
       } finally {
@@ -17198,6 +17250,7 @@ SOFTWARE.
       if (Array.isArray(piece.questions)) questions = questions.concat(piece.questions);
     });
     questions = dedupeImportedQuestions(questions);
+    applyImportedSourceTests(job, questions);
     var flatCount = importFlatQuestionCount(questions);
     var expectedCount = Number(job.expectedQuestions) || 0;
     var shortCount = expectedCount > 0 && flatCount < expectedCount;
@@ -17420,6 +17473,62 @@ SOFTWARE.
     for (var i = 0; i < files.length; i++) await expandAiImportFile(files[i], 0, out);
     return out;
   }
+  function extractMarkdownDetailedTestSections(text){
+    var src = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    var headingRe = /^##\s+大题\s+\d+[^\n]*$/gm;
+    var headings = [], m;
+    while ((m = headingRe.exec(src))) headings.push({ start:m.index, end:headingRe.lastIndex });
+    if (!headings.length) return null;
+    var testsBySection = [];
+    for (var si = 0; si < headings.length; si++) {
+      var end = si + 1 < headings.length ? headings[si + 1].start : src.length;
+      var sec = src.slice(headings[si].start, end);
+      var detailAt = sec.indexOf('#### 测试点完整数据');
+      if (detailAt < 0) { testsBySection.push(null); continue; }
+      var points = {};
+      var lines = sec.split('\n');
+      for (var li = 0; li < lines.length; li++) {
+        var line = lines[li].trim();
+        if (!line || line.charAt(0) !== '|') continue;
+        var cells = line.slice(1, line.charAt(line.length - 1) === '|' ? -1 : undefined).split('|').map(function(c){ return c.trim(); });
+        if (cells.length < 2 || !/^\d+$/.test(cells[0])) continue;
+        var p = Number(cells[cells.length - 1].replace(/[^\d.]/g, ''));
+        if (isFinite(p) && p > 0) points[cells[0]] = p;
+      }
+      var detail = sec.slice(detailAt);
+      var blocks = [], br = /^测试点\s+(\d+)\s*[：:]\s*$/gm, bm;
+      while ((bm = br.exec(detail))) blocks.push({ n:bm[1], start:bm.index, end:br.lastIndex });
+      var tests = [];
+      for (var bi = 0; bi < blocks.length; bi++) {
+        var blockEnd = bi + 1 < blocks.length ? blocks[bi + 1].start : detail.length;
+        var body = detail.slice(blocks[bi].end, blockEnd);
+        var mi = /输入：\s*```[^\n]*\n([\s\S]*?)```/.exec(body);
+        var mo = /输出：\s*```[^\n]*\n([\s\S]*?)```/.exec(body);
+        if (!mi || !mo) continue;
+        tests.push({ input:mi[1], output:mo[1], points:points[blocks[bi].n] || 1 });
+      }
+      testsBySection.push(tests.length ? tests : null);
+    }
+    return { count:headings.length, tests:testsBySection };
+  }
+  function applyImportedSourceTests(job, questions){
+    var src = job && job.sourceTests;
+    if (!src || !Array.isArray(src.tests) || !Array.isArray(questions) || src.count !== questions.length) return 0;
+    var applied = 0;
+    questions.forEach(function(q, i){
+      var tests = src.tests[i];
+      if (!q || !Array.isArray(tests) || !tests.length || q.type !== 'code') return;
+      var current = Array.isArray(q.tests) ? q.tests : [];
+      if (tests.length <= current.length) return;
+      q.tests = tests.map(function(t){ return { input:String(t.input), output:String(t.output), points:Number(t.points) || 0 }; });
+      q.grading = 'tests';
+      q.allowTest = true;
+      var total = q.tests.reduce(function(sum, t){ return sum + (Number(t.points) || 0); }, 0);
+      if (total > 0) q.points = total;
+      applied++;
+    });
+    return applied;
+  }
   function queueWordConversion(file, target, replaceBankId, replaceExamId){
     var job = aiWordJobAdd(file && file.name ? file.name : '文档', target, replaceBankId, replaceExamId);
     var key = (typeof window.__aiGetKey === 'function') ? window.__aiGetKey() : '';
@@ -17434,6 +17543,8 @@ SOFTWARE.
       if (text.length > AI_IMPORT_MAX_CHARS) throw new Error('文档过长（超过 ' + AI_IMPORT_MAX_CHARS + ' 字），请拆分后再导入');
       var chunks = splitImportText(text, AI_IMPORT_CHUNK_SIZE);
       if (!chunks.length) throw new Error('文档里没有可读取的文字');
+      var srcExt = fileExtOf(file && file.name ? file.name : '');
+      if (srcExt === 'md' || srcExt === 'markdown' || srcExt === 'txt') job.sourceTests = extractMarkdownDetailedTestSections(text);
       job.chunkCount = chunks.length;
       job.chunkResults = new Array(chunks.length);
       job.chunkErrors = [];
