@@ -15019,7 +15019,7 @@ SOFTWARE.
     window.__openContentEditor({
       kind:'exam', title:'考试编辑器', data:clean,
       save:function(updated){
-        var normalized = normExam(updated, 0);
+        var normalized = normExam(updated, 0, { preferPoints: true });
         normalized.id = ex.id;
         normalized.createdAt = ex.createdAt || Date.now();
         normalized.practice = false;
@@ -15027,8 +15027,11 @@ SOFTWARE.
         normalized.folder = ex.folder || '';
         normalized.order = ex.order;
         normalized.origin = ex.origin || '';
+        normalized.bankId = ex.bankId || '';
+        normalized.bankTitle = ex.bankTitle || '';
         normalized.bankIds = Array.isArray(ex.bankIds) ? ex.bankIds.slice() : [];
         normalized.bankTitles = Array.isArray(ex.bankTitles) ? ex.bankTitles.slice() : [];
+        if (ex.practiceConfig && typeof ex.practiceConfig === 'object') normalized.practiceConfig = exportClone(ex.practiceConfig);
         var idx = exams.findIndex(function(x){ return x && x.id === ex.id; });
         exams = exams.filter(function(x){ return x && x.id !== ex.id; });
         if (idx < 0) idx = 0;
@@ -15044,13 +15047,14 @@ SOFTWARE.
     var clean = {
       title:bank.title || '', description:cleanExamDescription(bank.description),
       forbidLock:!!bank.forbidLock, timeLimitMinutes:Number(bank.timeLimitMinutes) || 0,
+      origin: bank.origin != null ? bank.origin : (bank.source || ''),
       questions:exportClone(bank.questions || [])
     };
     if (bank.practiceConfig && typeof bank.practiceConfig === 'object') clean.practiceConfig = exportClone(bank.practiceConfig);
     window.__openContentEditor({
       kind:'bank', title:'题库编辑器', data:clean,
       save:function(updated){
-        var normalized = normExam(updated, 0);
+        var normalized = normExam(updated, 0, { preferPoints: true });
         normalized.id = bank.id;
         normalized.createdAt = bank.createdAt || Date.now();
         normalized.kind = 'bank';
@@ -15285,6 +15289,30 @@ SOFTWARE.
       return { input: String(inp), output: String(out), points: pts };
     });
   }
+  function roundPointValue(v){
+    return Math.round((Number(v) || 0) * 10000) / 10000;
+  }
+  function distributeTestPoints(tests, total){
+    if (!Array.isArray(tests) || !tests.length) return;
+    total = Number(total);
+    if (!isFinite(total) || total <= 0) return;
+    var weights = tests.map(function(t){ var p = Number(t && t.points); return (isFinite(p) && p > 0) ? p : 0; });
+    var sum = weights.reduce(function(a, b){ return a + b; }, 0);
+    if (!sum) {
+      weights = tests.map(function(){ return 1; });
+      sum = tests.length;
+    }
+    var used = 0;
+    tests.forEach(function(t, i){
+      var p;
+      if (i === tests.length - 1) p = Math.max(0, roundPointValue(total - used));
+      else {
+        p = roundPointValue(total * weights[i] / sum);
+        used += p;
+      }
+      t.points = p;
+    });
+  }
   function normGrading(raw, tests, type){
     if (type === 'short') return 'ai';
     var s = String(raw == null ? '' : raw).toLowerCase().replace(/\s+/g, '');
@@ -15293,7 +15321,7 @@ SOFTWARE.
     if (raw == null || s === '') return tests && tests.length ? 'tests' : 'ai';
     throw new Error('不支持的阅卷方式：' + raw);
   }
-  function normQuestion(raw, idx, used){
+  function normQuestion(raw, idx, used, opts){
     if (!raw || typeof raw !== 'object') throw new Error('第 ' + (idx + 1) + ' 题格式不正确');
     var rawAnswer = raw.answer;
     if (rawAnswer == null) {
@@ -15328,8 +15356,9 @@ SOFTWARE.
     var id = String(raw.id != null ? raw.id : ('q' + (idx + 1))).trim() || ('q' + (idx + 1));
     while (used[id]) id = id + '_' + (idx + 1);
     used[id] = true;
-    var points = Number(raw.points);
-    if (!isFinite(points) || points <= 0) points = 10;
+    var rawPoints = Number(raw.points);
+    var hasExplicitPoints = isFinite(rawPoints) && rawPoints > 0;
+    var points = hasExplicitPoints ? rawPoints : 10;
     var q = { id: id, type: type, stem: stem, points: points };
     q.explanation = String(raw.explanation != null ? raw.explanation :
       (raw.analysis != null ? raw.analysis :
@@ -15350,7 +15379,7 @@ SOFTWARE.
       if (!Array.isArray(subsRaw) || !subsRaw.length) throw new Error('第 ' + (idx + 1) + ' 题多项目题目缺少 subQuestions');
       q.subQuestions = subsRaw.map(function(sub, si){
         if (!sub || typeof sub !== 'object') throw new Error('第 ' + (idx + 1) + ' 题的小题格式不正确');
-        var subQ = normQuestion(sub, si, used);
+        var subQ = normQuestion(sub, si, used, opts);
         if (['single','multiple','indefinite','fill','judge','code','short'].indexOf(subQ.type) < 0) throw new Error('多项目题目的子题只支持选择题、填空题、判断题、编程题和简答题');
         return subQ;
       });
@@ -15409,13 +15438,15 @@ SOFTWARE.
           var withPts = q.tests.filter(function(t){ return t.points > 0; }).length;
           if (withPts > 0 && withPts < q.tests.length) throw new Error('第 ' + (idx + 1) + ' 题测试点分值要么全部填写，要么全部留空');
           if (withPts === q.tests.length) {
-            q.points = q.tests.reduce(function(sum, t){ return sum + t.points; }, 0);
+            if (opts && opts.preferPoints && hasExplicitPoints) {
+              q.points = roundPointValue(points);
+              distributeTestPoints(q.tests, q.points);
+            } else {
+              q.points = q.tests.reduce(function(sum, t){ return sum + t.points; }, 0);
+            }
           } else {
-            var each = q.points / q.tests.length, used = 0;
-            q.tests.forEach(function(t, i){
-              t.points = (i === q.tests.length - 1) ? (q.points - used) : each;
-              used += t.points;
-            });
+            q.points = hasExplicitPoints ? roundPointValue(points) : q.points;
+            distributeTestPoints(q.tests, q.points);
           }
         }
       } else {
@@ -15618,14 +15649,14 @@ SOFTWARE.
     }
     return out;
   }
-  function normExam(raw, idx){
+  function normExam(raw, idx, opts){
     if (!raw || typeof raw !== 'object') throw new Error('考试格式不正确');
     if (!Array.isArray(raw.questions) || !raw.questions.length) throw new Error('考试缺少题目');
     raw.questions = repairGroupQuestions(raw.questions);
     if (!raw.questions.length) throw new Error('考试缺少可用题目');
     var used = {}, questions = [];
     raw.questions.forEach(function(q, i){
-      var nq = normQuestion(q, i, used);
+      var nq = normQuestion(q, i, used, opts);
       if (nq.type === 'group') questions = questions.concat(flattenGroupQuestion(nq));
       else questions.push(nq);
     });
@@ -21187,7 +21218,14 @@ SOFTWARE.
           var sid = aiSourceQuestionId(q);
           if (sid && bySource.hasOwnProperty(sid)) p = bySource[sid];
         }
-        if (p > 0 && Number(q.points) !== p) { q.points = p; changed = true; }
+        if (p > 0) {
+          if (Number(q.points) !== p) { q.points = p; changed = true; }
+          if (q.grading === 'tests' && Array.isArray(q.tests) && q.tests.length) {
+            var testSumBefore = q.tests.reduce(function(sum, t){ return sum + (Number(t.points) || 0); }, 0);
+            distributeTestPoints(q.tests, p);
+            if (testSumBefore !== p) changed = true;
+          }
+        }
       });
     });
     if (changed) {
@@ -22003,7 +22041,12 @@ SOFTWARE.
       var oldTime = Number(exam.timeLimitMinutes) || 0;
       var oldTotal = oldTime * 60000;
       var oldRemaining = wasCurrent && !submitted && examTimerId ? examTimerValue() : 0;
-      Object.keys(values).forEach(function(k){ exam.questions[Number(k)].points = values[k]; });
+      Object.keys(values).forEach(function(k){
+        var q = exam.questions[Number(k)];
+        if (!q) return;
+        q.points = roundPointValue(values[k]);
+        if (q.grading === 'tests' && Array.isArray(q.tests) && q.tests.length) distributeTestPoints(q.tests, q.points);
+      });
       exam.timeLimitMinutes = time;
       if (exam.practice) syncPracticePointsToBanks(exam);
       saveExams();
