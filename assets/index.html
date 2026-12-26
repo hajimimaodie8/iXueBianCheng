@@ -383,6 +383,9 @@ SOFTWARE.
   #luoguStatus{margin-top:8px;}
   .settingsscreen .learn-card + .learn-card{margin-top:12px;}
   .help-page .help-list{max-width:none;padding:0;}
+  .examscreen .exam-stem,.examscreen .exam-stem *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
+  .examscreen .exam-stem .learn-code-gutter{-webkit-user-select:none;user-select:none;}
+  .examscreen .exam-code-input{-webkit-user-select:text;user-select:text;}
   html.overlay-open, html.overlay-open body{overflow:hidden!important;overscroll-behavior:none;}
   .testscreen,.modal-card{overscroll-behavior:contain;}
   .modal-card h3{margin:0 0 8px;font-size:12px;color:var(--text3);font-weight:600;}
@@ -995,6 +998,8 @@ SOFTWARE.
   .exam-code-head b{font-size:12px;color:var(--text);}
   .exam-code-state{margin-left:auto;font-size:11px;color:var(--text3);}
   .exam-code-state.locked{color:var(--text3);}
+  .exam-code-head #examCodePasteBtn{height:30px;min-height:0;padding:0 10px;font-size:11.5px;}
+  .exam-qmeta .exam-copy-main{height:30px;min-height:0;padding:0 8px;font-size:11px;}
   .exam-code-note{font-size:11px;color:var(--text3);line-height:1.5;margin:6px 0 0;}
   .exam-code-reveal{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;font-size:11.5px;color:var(--text3);}
   .exam-code-reveal[hidden]{display:none!important;}
@@ -1015,7 +1020,7 @@ SOFTWARE.
   .learn-code{margin:0 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;}
   .learn-code-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--field-bg);}
   .learn-code-lang{font-size:11px;line-height:1.4;color:var(--text3);}
-  .learn-code .learn-code-transfer{height:30px;min-height:0;padding:0 8px;font-size:11.5px;}
+  .learn-code .learn-code-transfer,.learn-code .learn-code-copy{height:30px;min-height:0;padding:0 8px;font-size:11.5px;}
   .learn-code .learn-pre{margin:0;border:0;border-radius:0;background:transparent;padding:8px 10px;font:12px/1.5 var(--dsh-mono,ui-monospace,monospace);white-space:pre;overflow:auto;-webkit-overflow-scrolling:touch;}
   .learn-code-body{display:flex;align-items:stretch;min-width:0;}
   .learn-code-gutter{flex:none;min-width:32px;margin:0;padding:8px 8px 8px 10px;text-align:right;color:var(--text3);font:12px/1.5 var(--dsh-mono,ui-monospace,monospace);white-space:pre;user-select:none;-webkit-user-select:none;border-right:1px solid var(--line);background:transparent;overflow:hidden;}
@@ -1028,11 +1033,11 @@ SOFTWARE.
   .lockbtn{flex:none;}
   .lockbtn.locked{color:var(--accent);border-color:var(--accent);}
   .splitter.locked{pointer-events:none;opacity:.35;cursor:default;}
-  .exam-code-editor{position:relative;display:flex;align-items:stretch;border:1px solid var(--line2);border-radius:10px;background:var(--field-bg);overflow:hidden;}
-  .exam-code-gutter{flex:none;min-width:36px;margin:0;padding:10px 6px 10px 10px;text-align:right;color:var(--text3);font:12.5px/1.55 var(--dsh-mono,ui-monospace,monospace);white-space:pre;user-select:none;-webkit-user-select:none;border-right:1px solid var(--line);background:var(--field-bg);overflow:hidden;}
-  .exam-code-content{position:relative;flex:1;min-width:0;overflow:hidden;}
+  .exam-code-editor{position:relative;display:flex;align-items:stretch;height:240px;border:1px solid var(--line2);border-radius:10px;background:var(--field-bg);overflow:hidden;}
+  .exam-code-gutter{flex:none;min-width:36px;height:100%;margin:0;padding:10px 6px 10px 10px;text-align:right;color:var(--text3);font:12.5px/1.55 var(--dsh-mono,ui-monospace,monospace);white-space:pre;user-select:none;-webkit-user-select:none;border-right:1px solid var(--line);background:var(--field-bg);overflow:hidden;}
+  .exam-code-content{position:relative;flex:1;min-width:0;height:100%;overflow:hidden;}
   .exam-code-hl{position:absolute;inset:0;z-index:0;margin:0;padding:10px 12px;font:12.5px/1.55 var(--dsh-mono,ui-monospace,monospace);white-space:pre;tab-size:4;overflow:hidden;pointer-events:none;color:var(--text);}
-  .exam-code-editor .exam-code-input{display:block;position:relative;z-index:1;width:100%;height:240px;min-height:240px;margin:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:var(--text);resize:vertical;padding:10px 12px;font:12.5px/1.55 var(--dsh-mono,ui-monospace,monospace);white-space:pre;tab-size:4;overflow:auto;}
+  .exam-code-editor .exam-code-input{display:block;position:relative;z-index:1;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:var(--text);resize:none;padding:10px 12px;font:12.5px/1.55 var(--dsh-mono,ui-monospace,monospace);white-space:pre;tab-size:4;overflow:auto;-webkit-overflow-scrolling:touch;}
   .exam-code-editor .exam-code-input::placeholder{color:var(--text3);}
   .exam-code-editor .exam-code-input::selection{background:var(--accent);color:var(--onaccent);-webkit-text-fill-color:var(--onaccent);}
   .exam-test-wrap{margin:12px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--field-bg);padding:10px;}
@@ -5641,8 +5646,9 @@ SOFTWARE.
     var body = highlight(code, key || editorCurrentLang());
     var btn = (opts && opts.noCodeTransfer) ? '' :
       '<button type="button" class="testbtn learn-code-transfer" title="把示例代码转移到代码区"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-upload"></use></svg>转移至代码区</button>';
+    var copyBtn = '<button type="button" class="testbtn learn-code-copy" title="复制这段代码">复制</button>';
     return '<div class="learn-code" data-code-lang="' + learnEsc(key) + '" data-code-lang-raw="' + learnEsc(langRaw || '') + '">' +
-      '<div class="learn-code-head"><span class="learn-code-lang">' + learnEsc(label) + '</span>' + btn + '</div>' +
+      '<div class="learn-code-head"><span class="learn-code-lang">' + learnEsc(label) + '</span>' + copyBtn + btn + '</div>' +
       '<div class="learn-code-body"><pre class="learn-code-gutter" aria-hidden="true">' + codeLineNumbers(code) + '</pre>' +
       '<pre class="learn-pre"><code>' + body + '</code></pre></div></div>';
   }
@@ -13410,6 +13416,7 @@ SOFTWARE.
           <div class="exam-code-head">
             <b>代码输入区</b>
             <span id="examCodeState" class="exam-code-state"></span>
+            <button id="examCodePasteBtn" class="testbtn" type="button" title="从剪贴板粘贴代码">粘贴</button>
             <button id="examCodeLockBtn" class="testbtn lockbtn" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg><span id="examCodeLockText">锁定代码区</span></button>
           </div>
           <div class="exam-code-editor">
@@ -14476,6 +14483,12 @@ SOFTWARE.
     }
   }
   window.__onClipboardRead = function(text){
+    if (window.__clipboardReadHandler) {
+      var clipboardHandler = window.__clipboardReadHandler;
+      try { clipboardHandler(String(text || '')); } catch (e) {}
+      if (window.__clipboardReadHandler === clipboardHandler) window.__clipboardReadHandler = null;
+      return;
+    }
     if (!keyInput) return;
     var v = String(text || '').trim();
     keyInput.value = v;
@@ -16601,7 +16614,7 @@ SOFTWARE.
       '\n文件名：' + (fileName || '文档') +
       '\n文档内容开始：\n' + String(text || '') + '\n文档内容结束。';
   }
-  function copyPlainText(text, fallbackElementId, successText){
+  function copyPlainText(text, fallbackElementId, successText, failToast){
     var ta = document.createElement('textarea');
     ta.value = String(text || '');
     ta.setAttribute('readonly', '');
@@ -16634,7 +16647,7 @@ SOFTWARE.
       sel.removeAllRanges();
       sel.addRange(range);
     }
-    if (window.__appToast) window.__appToast('复制失败，已选中提示词，请手动复制');
+    if (window.__appToast) window.__appToast(failToast || '复制失败，已选中提示词，请手动复制');
   }
   var aiWordJobs = {};
   var aiWordJobDisplay = {};
@@ -22039,6 +22052,157 @@ SOFTWARE.
       try { activeCard.scrollIntoView({ block:'nearest', inline:'nearest' }); } catch (e) {}
     }
   }
+  var EXAM_CODE_PAIR_OPEN = { '(':')', '[':']', '{':'}', '"':'"', "'":"'" };
+  var examCodePendingInput = null;
+  function examCodeSetCaret(ta, pos){
+    if (!ta) return;
+    ta.selectionStart = ta.selectionEnd = pos;
+  }
+  function examCodeApplyAutoPair(ta, ch, was){
+    if (!ta || !was) return;
+    var isOpen = Object.prototype.hasOwnProperty.call(EXAM_CODE_PAIR_OPEN, ch);
+    var isClose = ch === ')' || ch === ']' || ch === '}';
+    var isQuote = ch === '"' || ch === "'";
+    if (!isOpen && !isClose) return;
+    var old = was.value, os = was.start, oe = was.end;
+    if (ta.value !== old.slice(0, os) + ch + old.slice(oe)) return;
+    if (os < oe) {
+      if (!isOpen) return;
+      ta.value = old.slice(0, os) + ch + old.slice(os, oe) + EXAM_CODE_PAIR_OPEN[ch] + old.slice(oe);
+      examCodeSetCaret(ta, os + 1 + (oe - os));
+      return;
+    }
+    if ((isClose || isQuote) && old.charAt(os) === ch) {
+      ta.value = old;
+      examCodeSetCaret(ta, os + 1);
+      return;
+    }
+    if (isOpen) {
+      ta.value = ta.value.slice(0, os + 1) + EXAM_CODE_PAIR_OPEN[ch] + ta.value.slice(os + 1);
+      examCodeSetCaret(ta, os + 1);
+    }
+  }
+  function examCodeApplyEnterIndent(ta, was, lang){
+    if (!ta || !was) return;
+    var old = was.value, os = was.start, oe = was.end;
+    if (ta.value !== old.slice(0, os) + '\n' + old.slice(oe)) return;
+    var before = old.slice(0, os);
+    var lineText = before.slice(before.lastIndexOf('\n') + 1);
+    var indent = (lineText.match(/^[ \t]*/) || [''])[0];
+    var trimmed = lineText.replace(/[ \t]+$/, '');
+    var tail = trimmed.charAt(trimmed.length - 1);
+    var extra = tail === '{' || (String(lang || '').toLowerCase() === 'python' && tail === ':');
+    if (os === oe && old.charAt(os - 1) === '{' && old.charAt(os) === '}') {
+      ta.value = old.slice(0, os) + '\n' + indent + '    ' + '\n' + indent + old.slice(oe);
+      examCodeSetCaret(ta, os + 1 + indent.length + 4);
+    } else {
+      var insert = '\n' + indent + (extra ? '    ' : '');
+      ta.value = old.slice(0, os) + insert + old.slice(oe);
+      examCodeSetCaret(ta, os + insert.length);
+    }
+  }
+  function examCodeHandleInputFix(ta, e, lang){
+    var was = examCodePendingInput;
+    examCodePendingInput = null;
+    if (!ta || !e || e.isComposing || !was) return;
+    var insertedNewline = was.inputType === 'insertLineBreak' || was.inputType === 'insertParagraph' ||
+      (was.inputType === 'insertText' && was.data === '\n') ||
+      (was.inputType === 'insertText' && ta.value === was.value.slice(0, was.start) + '\n' + was.value.slice(was.end));
+    if (insertedNewline) examCodeApplyEnterIndent(ta, was, lang);
+    else if (was.inputType === 'insertText' && typeof was.data === 'string' && was.data.length === 1) examCodeApplyAutoPair(ta, was.data, was);
+  }
+  function examCopyNodeText(root){
+    if (!root) return '';
+    var clone = root.cloneNode(true);
+    Array.prototype.forEach.call(clone.querySelectorAll('.learn-code-head, .learn-code-gutter, .learn-code-copy, .learn-code-transfer, button, .exam-code-head, .exam-code-gutter, .exam-code-input'), function(el){
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
+    var holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-9999px;top:0;width:700px;white-space:pre-wrap;opacity:0;pointer-events:none;';
+    holder.appendChild(clone);
+    document.body.appendChild(holder);
+    var text = String(holder.innerText || holder.textContent || '').trim();
+    document.body.removeChild(holder);
+    return text;
+  }
+  function examQuestionCopyText(){
+    var parts = [];
+    var stem = $('examStem');
+    if (stem && !stem.hidden) parts.push(examCopyNodeText(stem));
+    var group = $('examGroupWrap');
+    if (group && !group.hidden) {
+      if ($('examGroupProgram')) parts.push(examCopyNodeText($('examGroupProgram')));
+      if ($('examGroupStem')) parts.push(examCopyNodeText($('examGroupStem')));
+      if ($('examGroupList')) parts.push(examCopyNodeText($('examGroupList')));
+    }
+    var options = $('examOptions');
+    if (options && options.children.length) parts.push(examCopyNodeText(options));
+    return parts.filter(Boolean).join('\n\n');
+  }
+  function requestExamClipboard(callback){
+    function consume(text){
+      if (window.__clipboardReadHandler !== consume) return;
+      window.__clipboardReadHandler = null;
+      if (timer) clearTimeout(timer);
+      callback(String(text || ''));
+    }
+    window.__clipboardReadHandler = consume;
+    var timer = setTimeout(function(){
+      if (window.__clipboardReadHandler === consume) {
+        window.__clipboardReadHandler = null;
+        if (window.__appToast) window.__appToast('读取剪贴板超时，请长按代码区手动粘贴');
+      }
+    }, 5000);
+    if (window.AndroidSaver && typeof window.AndroidSaver.readClipboard === 'function') {
+      try { window.AndroidSaver.readClipboard(); return; } catch (e) {}
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+      navigator.clipboard.readText().then(consume, function(){
+        if (window.__clipboardReadHandler === consume) {
+          window.__clipboardReadHandler = null;
+          if (timer) clearTimeout(timer);
+          if (window.__appToast) window.__appToast('无法读取剪贴板，请长按代码区手动粘贴');
+        }
+      });
+      return;
+    }
+    window.__clipboardReadHandler = null;
+    if (timer) clearTimeout(timer);
+    if (window.__appToast) window.__appToast('当前设备不支持读取剪贴板，请长按代码区手动粘贴');
+  }
+  function pasteTextIntoExamCode(text){
+    var ta = $('examCode');
+    if (!ta || ta.readOnly || !currentExam) return;
+    var q = currentExam.questions[qIndex];
+    if (!q || q.type !== 'code' || q.allowCode === false) return;
+    var value = String(text == null ? '' : text);
+    if (!value) {
+      if (window.__appToast) window.__appToast('剪贴板为空');
+      return;
+    }
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    if (typeof ta.setRangeText === 'function') ta.setRangeText(value, s, e, 'end');
+    else ta.value = ta.value.slice(0, s) + value + ta.value.slice(e);
+    ta.focus();
+    if (!examAnswerLocked(q) && !submitted) setAnswerUI(q, ta.value);
+    syncExamCodeHl();
+    fitExamCodeEditor();
+    if (window.__appToast) window.__appToast('已粘贴');
+  }
+  function fitExamCodeEditor(){
+    var ed = document.querySelector('.exam-code-editor');
+    var ta = $('examCode');
+    var wrap = $('examCodeWrap');
+    if (!ed || !ta || !wrap || wrap.hidden) return;
+    var cs = window.getComputedStyle ? window.getComputedStyle(ta) : null;
+    var lh = parseFloat(cs && cs.lineHeight) || 19.375;
+    var pad = (parseFloat(cs && cs.paddingTop) || 0) + (parseFloat(cs && cs.paddingBottom) || 0);
+    var lines = String(ta.value || '').split('\n').length;
+    var viewH = window.innerHeight || 720;
+    var max = Math.max(240, Math.min(560, Math.floor(viewH * 0.6)));
+    var h = Math.max(240, Math.min(max, Math.ceil(lines * lh + pad + 2)));
+    ed.style.height = h + 'px';
+  }
   function syncExamCodeHl(){
     var ta = $('examCode'), hl = $('examCodeHl');
     if (!ta || !hl) return;
@@ -22112,6 +22276,7 @@ SOFTWARE.
       meta += '<span class="learn-chip">' + (q.allowTest ? '允许自测' : '禁止自测') + '</span>';
       meta += '<span class="learn-chip">' + (q.grading === 'tests' ? '测试点评分' : 'AI 批改') + '</span>';
     }
+    meta += '<button type="button" class="testbtn exam-copy-main" title="复制题面文字和代码块">复制题目</button>';
     return meta;
   }
   function examProgramGroupRangeForIndex(exam, index){
@@ -22281,8 +22446,16 @@ SOFTWARE.
       $('examCodeWrap').hidden = !showCode;
       $('examCodeReveal').hidden = !(allowed && locked && !submitted && !simLocked);
       code.readOnly = submitted || locked || simLocked;
-      code.oninput = function(){ if (!submitted && allowed && !locked && !simLocked) setAnswerUI(q, code.value); syncExamCodeHl(); };
+      code.oninput = function(e){
+        if (!submitted && allowed && !locked && !simLocked) {
+          examCodeHandleInputFix(code, e, q.language || 'cpp');
+          setAnswerUI(q, code.value);
+        }
+        syncExamCodeHl();
+        fitExamCodeEditor();
+      };
       syncExamCodeHl();
+      fitExamCodeEditor();
       var codeLockBtn = $('examCodeLockBtn');
       var codeLockTxt = $('examCodeLockText');
       codeLockBtn.hidden = submitted || simLocked || !allowed || lockForbidden;
@@ -22291,6 +22464,11 @@ SOFTWARE.
       if (codeLockTxt) codeLockTxt.textContent = locked ? '代码区已锁' : '锁定代码区';
       $('examCodeState').textContent = !allowed ? '本题不允许启用代码输入区' : (lockForbidden ? '锁定功能已禁止' : (locked ? '已锁定' : '可编辑'));
       $('examCodeNote').textContent = !allowed ? '代码输入区已锁定，请使用上方文字作答。' : (lockForbidden ? '当前考试禁止锁定代码区。' : '');
+      var pasteBtn = $('examCodePasteBtn');
+      if (pasteBtn) {
+        pasteBtn.hidden = submitted || simLocked || !allowed;
+        pasteBtn.disabled = code.readOnly;
+      }
       if (!allowed) {
         $('examTextWrap').hidden = false;
         $('examTextLabel').textContent = '文字作答（本题不启用代码输入区）';
@@ -23971,6 +24149,54 @@ SOFTWARE.
     scheduleAttemptSave();
   };
   $('examCode').addEventListener('scroll', syncExamCodeHl);
+  $('examCodePasteBtn').onclick = function(){
+    if (!currentExam || !currentExam.questions[qIndex]) return;
+    var q = currentExam.questions[qIndex];
+    var ta = $('examCode');
+    if (!ta || ta.readOnly || q.type !== 'code' || q.allowCode === false) {
+      if (window.__appToast) window.__appToast('当前代码区不可粘贴');
+      return;
+    }
+    requestExamClipboard(function(text){ pasteTextIntoExamCode(text); });
+  };
+  document.addEventListener('click', function(e){
+    var copyBtn = e.target && e.target.closest ? e.target.closest('.learn-code-copy') : null;
+    if (!copyBtn) return;
+    var block = copyBtn.closest('.learn-code');
+    var code = block ? block.querySelector('code') : null;
+    if (code) copyPlainText(code.textContent || '', 'examStem', '代码已复制', '复制失败，请长按代码手动复制');
+  });
+  document.addEventListener('click', function(e){
+    var copyQuestion = e.target && e.target.closest ? e.target.closest('.exam-copy-main') : null;
+    if (!copyQuestion || !currentExam) return;
+    var text = examQuestionCopyText();
+    if (text) copyPlainText(text, 'examStem', '题目已复制', '复制失败，请长按题面手动复制');
+  });
+  $('examCode').addEventListener('beforeinput', function(e){
+    if (e.isComposing) { examCodePendingInput = null; return; }
+    examCodePendingInput = { value:this.value, start:this.selectionStart, end:this.selectionEnd, inputType:e.inputType, data:e.data, at:Date.now() };
+  });
+  $('examCode').addEventListener('keydown', function(e){
+    var ta = this;
+    if (e.isComposing) return;
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (ta.readOnly) return;
+      var s = ta.selectionStart, t = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(t);
+      examCodeSetCaret(ta, s + 4);
+      var q = currentExam && currentExam.questions[qIndex];
+      if (q && !examAnswerLocked(q) && !submitted) setAnswerUI(q, ta.value);
+      syncExamCodeHl(); fitExamCodeEditor();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (!$('examTestRun') || $('examTestRun').disabled || $('examTestWrap').hidden) return;
+      $('examTestRun').click();
+    }
+  });
+  window.addEventListener('resize', function(){ if (!$('examCodeWrap').hidden) fitExamCodeEditor(); });
   $('examTestRun').onclick = async function(){
     if (!currentExam || submitted || grading) return;
     var q = currentExam.questions[qIndex];
@@ -24040,6 +24266,7 @@ SOFTWARE.
     answers[q.id] = code;
     setAnswerUI(q, code);
     syncExamCodeHl();
+    fitExamCodeEditor();
     ta.focus();
     if (window.__appToast) window.__appToast('示例代码已转移到代码输入区');
   });
