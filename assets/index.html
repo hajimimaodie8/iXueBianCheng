@@ -11705,17 +11705,17 @@ SOFTWARE.
       if (original.type && updated.type && String(original.type) !== String(updated.type)) throw new Error('AI 优化结果题型发生变化，已取消，原内容未改动');
       var out = JSON.parse(JSON.stringify(original));
       ['stem','explanation','reference','program','programStem'].forEach(function(field){
-        if (typeof updated[field] === 'string') out[field] = updated[field];
+        if (typeof updated[field] === 'string' && updated[field].trim() !== '') out[field] = updated[field];
       });
       if (Array.isArray(original.options) && Array.isArray(updated.options) && updated.options.length === original.options.length) {
         out.options = original.options.map(function(opt, i){
           var text = contentEditorOptionText(updated.options[i]);
           if (opt && typeof opt === 'object') {
             var copy = JSON.parse(JSON.stringify(opt));
-            if (copy.text != null || text !== '') copy.text = text;
+            if (text !== '') copy.text = text;
             return copy;
           }
-          return text;
+          return text !== '' ? text : opt;
         });
       }
       if (Array.isArray(original.subQuestions)) {
@@ -11728,16 +11728,22 @@ SOFTWARE.
     }
     function mergeAiEditorResult(original, parsed){
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('AI 优化结果不是 JSON 对象');
-      if (kind === 'exam' || kind === 'bank' || kind === 'chapter') {
+      if (kind === 'exam' || kind === 'bank') {
         if (!Array.isArray(original.questions) || !Array.isArray(parsed.questions)) throw new Error('AI 优化结果缺少 questions 数组');
         if (original.questions.length !== parsed.questions.length) throw new Error('AI 优化结果题目数量发生变化，已取消，原内容未改动');
         var out = JSON.parse(JSON.stringify(original));
         out.questions = original.questions.map(function(q, i){ return mergeAiQuestion(q, parsed.questions[i]); });
-        if (kind === 'chapter') {
-          if (typeof parsed.content === 'string') out.content = parsed.content;
-          if (typeof parsed.note === 'string') out.note = parsed.note;
-        }
         return out;
+      }
+      if (kind === 'chapter') {
+        var outChapter = JSON.parse(JSON.stringify(original));
+        if (Array.isArray(original.questions)) {
+          if (!Array.isArray(parsed.questions) || original.questions.length !== parsed.questions.length) throw new Error('AI 优化结果题目数量发生变化，已取消，原内容未改动');
+          outChapter.questions = original.questions.map(function(q, i){ return mergeAiQuestion(q, parsed.questions[i]); });
+        }
+        if (typeof parsed.content === 'string' && parsed.content.trim() !== '') outChapter.content = parsed.content;
+        if (typeof parsed.note === 'string' && parsed.note.trim() !== '') outChapter.note = parsed.note;
+        return outChapter;
       }
       if (kind === 'question') return mergeAiQuestion(original, parsed);
       return parsed;
@@ -11774,7 +11780,7 @@ SOFTWARE.
         if (typeof window.__parseAIJSONAny === 'function') parsed = window.__parseAIJSONAny(content);
         else parsed = JSON.parse(content);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('AI 优化结果不是 JSON 对象');
-        if (kind === 'exam' || kind === 'bank' || kind === 'chapter') {
+        if (kind === 'exam' || kind === 'bank') {
           if (!Array.isArray(parsed.questions)) throw new Error('AI 优化结果缺少 questions 数组');
         }
         draft = mergeAiEditorResult(current, parsed);
@@ -15924,7 +15930,7 @@ SOFTWARE.
   function readTextFile(file){
     return new Promise(function(resolve, reject){
       var r = new FileReader();
-      r.onload = function(){ resolve(String(r.result || '')); };
+      r.onload = function(){ resolve(String(r.result || '').replace(/^\uFEFF/, '')); };
       r.onerror = function(){ reject(new Error('读取文件失败')); };
       r.readAsText(file);
     });
@@ -15981,7 +15987,9 @@ SOFTWARE.
     if (!file) return;
     try {
       var text = await readTextFile(file);
-      var data = JSON.parse(text);
+      var data;
+      try { data = parseAIJSONAny(text); }
+      catch (e) { throw new Error('JSON 格式错误（可能是被截断、含有多余文字或编码异常）'); }
       importExams(data, replaceTarget);
     } catch (e) {
       setHubMsg('导入失败：' + ((e && e.message) || e), 'err');
@@ -16013,10 +16021,24 @@ SOFTWARE.
         if (e && e.practice && e.bankId === replaceId) { removedPractice.push(e.id); delete examAttempts[e.id]; return false; }
         return true;
       });
-      if (removedPractice.length) {
-        if (removedPractice.indexOf(activeExamId) >= 0) activeExamId = exams.length ? exams[0].id : '';
+      var removedDerived = [];
+      var removedSim = false;
+      exams = exams.filter(function(e){
+        if (!examDependsOnBank(e, replaceId)) return true;
+        removedDerived.push(e);
+        delete examAttempts[e.id];
+        if (simulationRecords[e.id]) { delete simulationRecords[e.id]; removedSim = true; }
+        if (pendingExamReplaceId === e.id) pendingExamReplaceId = '';
+        return false;
+      });
+      if (removedPractice.length || removedDerived.length) {
+        if (removedPractice.indexOf(activeExamId) >= 0 || removedDerived.some(function(e){ return e.id === activeExamId; })) {
+          var remainingReal = exams.filter(function(e){ return !e.practice; }).slice().sort(function(a,b){ return (b.createdAt || 0) - (a.createdAt || 0); });
+          activeExamId = remainingReal.length ? remainingReal[0].id : (exams[0] ? exams[0].id : '');
+        }
         saveExams();
       }
+      if (removedSim) saveSimulationRecords();
       practiceHistory = practiceHistory.filter(function(r){ return !r || r.bankId !== replaceId; });
       savePracticeHistory();
     }
@@ -16041,8 +16063,16 @@ SOFTWARE.
     bankSelectedId = added[0].id;
     if (replaceId) removePreviewAiForBank(replaceId);
     added.forEach(function(b){ removePreviewAiForBank(b.id); });
+    try {
+      var sourceSnaps = aiReadBankSources();
+      var sourceChanged = false;
+      if (replaceId && sourceSnaps[replaceId]) { delete sourceSnaps[replaceId]; sourceChanged = true; }
+      added.forEach(function(b){ if (sourceSnaps[b.id]) { delete sourceSnaps[b.id]; sourceChanged = true; } });
+      if (sourceChanged) aiWriteBankSources(sourceSnaps);
+    } catch (e) {}
     var saved = saveBanks();
     pruneDerivedExamsForMissingBanks(true);
+    renderHub();
     renderBankTab();
     if (replaceId && pendingBankReplaceId === replaceId) {
       pendingBankReplaceId = '';
@@ -16051,6 +16081,7 @@ SOFTWARE.
     var doneMsg = replaceId
       ? '已替换题库' + (replaceTitle ? '“' + replaceTitle + '”' : '')
       : '已导入 ' + added.length + ' 个题库';
+    if (typeof removedDerived !== 'undefined' && removedDerived.length) doneMsg += '（已移除 ' + removedDerived.length + ' 场依赖旧题库的正式考试）';
     setBankMsg(doneMsg + (examRepairCount ? '（已自动补全/修复 ' + examRepairCount + ' 处答案）' : '') + (saved ? '' : '（保存失败）'), '');
     if (window.__appToast) window.__appToast(doneMsg + (examRepairCount ? '，已修复 ' + examRepairCount + ' 处答案' : ''));
   }
@@ -16058,7 +16089,9 @@ SOFTWARE.
     if (!file) return;
     try {
       var text = await readTextFile(file);
-      var data = JSON.parse(text);
+      var data;
+      try { data = parseAIJSONAny(text); }
+      catch (e) { throw new Error('JSON 格式错误（可能是被截断、含有多余文字或编码异常）'); }
       importBanks(data, replaceTarget);
     } catch (e) {
       setBankMsg('导入失败：' + ((e && e.message) || e), 'err');
@@ -17130,8 +17163,11 @@ SOFTWARE.
     return importChunkIsQuestionStart(line) || importChunkIsSectionStart(line);
   }
   function importChunkQuestionCount(text){
+    var raw = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    var headings = raw.match(/^##\s+大题\s+\d+[^\n]*$/gm);
+    if (headings && headings.length) return headings.length;
     var n = 0;
-    String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n').forEach(function(line){ if (importChunkIsQuestionStart(line)) n++; });
+    raw.split('\n').forEach(function(line){ if (importChunkIsQuestionStart(line)) n++; });
     return n;
   }
   function splitImportText(text, size){
@@ -17473,8 +17509,30 @@ SOFTWARE.
     for (var i = 0; i < files.length; i++) await expandAiImportFile(files[i], 0, out);
     return out;
   }
+  function parseMarkdownTestTable(section){
+    var lines = String(section || '').split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (!lines[i].trim().startsWith('|')) continue;
+      var hdr = lines[i].trim().slice(1, lines[i].trim().charAt(lines[i].trim().length - 1) === '|' ? -1 : undefined).split('|').map(function(c){ return c.trim(); });
+      if (hdr.length < 4 || hdr[0] !== '测试点' || hdr[1] !== '输入' || hdr[2] !== '输出' || hdr[3] !== '分值') continue;
+      var tests = [];
+      for (var j = i + 2; j < lines.length; j++) {
+        var row = lines[j].trim();
+        if (!row.startsWith('|')) break;
+        var cells = row.slice(1, row.charAt(row.length - 1) === '|' ? -1 : undefined).split('|').map(function(c){ return c.trim(); });
+        if (cells.length < 4 || !/^\d+$/.test(cells[0])) break;
+        var pts = Number(cells[cells.length - 1].replace(/[^\d.]/g, ''));
+        tests.push({ input:cells[1], output:cells[2], points:isFinite(pts) && pts > 0 ? pts : 1 });
+      }
+      if (!tests.length) continue;
+      // Tables that describe inputs instead of giving them (e.g. “见完整数据”, “两行，回车分隔”) are not safe to use.
+      if (tests.some(function(t){ return /[（(]|…|\.\.\.|两行|回车|说明|如下|见下/.test(String(t.input || '')); })) return null;
+      return tests;
+    }
+    return null;
+  }
   function extractMarkdownDetailedTestSections(text){
-    var src = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    var src = String(text == null ? '' : text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
     var headingRe = /^##\s+大题\s+\d+[^\n]*$/gm;
     var headings = [], m;
     while ((m = headingRe.exec(src))) headings.push({ start:m.index, end:headingRe.lastIndex });
@@ -17484,7 +17542,10 @@ SOFTWARE.
       var end = si + 1 < headings.length ? headings[si + 1].start : src.length;
       var sec = src.slice(headings[si].start, end);
       var detailAt = sec.indexOf('#### 测试点完整数据');
-      if (detailAt < 0) { testsBySection.push(null); continue; }
+      if (detailAt < 0) {
+        testsBySection.push(parseMarkdownTestTable(sec));
+        continue;
+      }
       var points = {};
       var lines = sec.split('\n');
       for (var li = 0; li < lines.length; li++) {
@@ -19272,6 +19333,8 @@ SOFTWARE.
       result.attempted++;
       try {
         var parsed = await aiConvertRepairChunk(key, String(chunk.text || ''), snap.fileName || '补全', ci, snap.chunks.length, 0);
+        var srcTests = extractMarkdownDetailedTestSections(String(chunk.text || ''));
+        if (srcTests) applyImportedSourceTests({ sourceTests: srcTests }, parsed.questions || []);
         var temp = normExam({ title:'AI 补全', questions: parsed.questions || [] });
         var candidates = temp.questions || [];
         var addedForChunk = 0;
@@ -19635,6 +19698,7 @@ SOFTWARE.
     if (existing.type === 'fill') {
       if (fields.answer) {
         var fillAns = raw.answer != null ? String(raw.answer) : existing.answer;
+        if (fillAns.trim() === '') fillAns = existing.answer;
         if (!allowFillAnswerNumbers && bankNumericSignature(existing.answer) !== bankNumericSignature(fillAns)) fillAns = existing.answer;
         newAnswer = fillAns;
       }
@@ -19643,8 +19707,8 @@ SOFTWARE.
         try { newAnswer = normJudge(raw.answer); } catch (e) {}
       }
     }
-    var newExplanation = raw.explanation != null ? String(raw.explanation) : (existing.explanation || '');
-    var newReference = raw.reference != null ? String(raw.reference) : (existing.reference || '');
+    var newExplanation = (raw.explanation != null && String(raw.explanation).trim() !== '') ? String(raw.explanation) : (existing.explanation || '');
+    var newReference = (raw.reference != null && String(raw.reference).trim() !== '') ? String(raw.reference) : (existing.reference || '');
     if (!fields.explanation) newExplanation = existing.explanation || '';
     if (!fields.reference) newReference = existing.reference || '';
     if (!allowExplanationNumbers && bankNumericSignature(existing.explanation || '') !== bankNumericSignature(newExplanation)) newExplanation = existing.explanation || '';
@@ -20357,6 +20421,7 @@ SOFTWARE.
         pool.slice(0, count).forEach(function(q){
           var item = JSON.parse(JSON.stringify(q));
           item.points = pts;
+          if (item.grading === 'tests' && Array.isArray(item.tests) && item.tests.length) distributeTestPoints(item.tests, pts);
           chosen.push(item);
         });
       });
