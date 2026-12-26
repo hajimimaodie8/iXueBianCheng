@@ -1931,6 +1931,7 @@ SOFTWARE.
         <b id="contentBarLabel">题目栏</b>
         <span id="problemBarTitle" class="problembar-title"></span>
         <span class="problembar-actions">
+          <button id="problemTestBtn" class="testbtn" type="button" title="用本题样例设置测试点并立即开始测试" hidden><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-test"></use></svg>测试本题</button>
           <button id="studyWrongbookBtn" class="testbtn" type="button" title="打开错题本"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg><span data-ui="错题本">错题本</span></button>
           <button id="studyImmersionBtn" class="testbtn" type="button" title="隐藏代码区和输入输出区，只保留学习栏" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-focus"></use></svg><span id="studyImmersionText">沉浸学习</span></button>
           <button id="contentLockBtn" class="testbtn lockbtn" type="button" title="锁定内容区高度" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg><span id="contentLockText" data-ui="锁定高度">锁定高度</span></button>
@@ -2092,7 +2093,7 @@ SOFTWARE.
         '<li><b>帮助</b>：使用说明在设置 → 帮助中；题目模式导入区有“打开洛谷”录题入口。</li>' +
         '<li><b>洛谷账号</b>：在设置里填写洛谷 UID 绑定，只在本机保存 UID，不保存密码或 Cookie；可解绑或打开个人主页</li>' +
         '<li><b>学习中心</b>：顶部“学习中心”打开，分为题目模式、学习模式、我的笔记、考试模式和题库模式</li>' +
-        '<li><b>题目模式</b>：导入洛谷题号、洛谷/其他平台题目链接，或点“导入普通题目”导入本地 JSON、Markdown、TXT、Word、PDF、图片普通编程题；题目栏显示在右侧，样例会自动加入测试点；题目栏下方分隔条可上下拖动调整高度，最大与代码区同高</li>' +
+        '<li><b>题目模式</b>：导入洛谷题号、洛谷/其他平台题目链接，或点“导入普通题目”导入本地 JSON、Markdown、TXT、Word、PDF、图片普通编程题；题目栏显示在右侧，样例会自动加入测试点；题目栏的“测试本题”会用本题样例替换测试点并打开测试台自动跑完，显示 AC / WA / TLE 等结果；题目栏下方分隔条可上下拖动调整高度，最大与代码区同高</li>' +
         '<li><b>学习模式</b>：支持大/小章节切换、章节内容、章节笔记和章节练习；章节练习在右侧学习栏内完成并批改，不打开考试界面。笔记支持可视块编辑、粗体/标题/要点、代码框、表格、内存图（从下往上）、寄存器、栈、队列、链表、哈希表、树状图和导入错题</li>' +
         '<li><b>彩蛋弹幕</b>：顶部提示条按当前语言循环滚动趣味提示；右侧“管理弹幕”可按行编辑当前语言的提示，配置自动保存</li>' +
         '<li><b>示例代码</b>：题目、章节和考试题面中的代码块按语言高亮；学习内容中的代码块可点“转移至代码区”直接写入代码区并运行测试（代码区已有内容会先确认）；题库练习和非模拟考试可把题目代码或整个项目转入主代码区（模拟考试不提供）</li>' +
@@ -10624,6 +10625,8 @@ SOFTWARE.
     if (lockBtn) lockBtn.hidden = !show;
     var rz = $('problemResizer');
     if (rz) rz.hidden = !show;
+    var problemTestBtn = $('problemTestBtn');
+    if (problemTestBtn) problemTestBtn.hidden = !(show && contentKind === 'problem');
     if (!bar) return;
     bar.hidden = !show;
     syncLearningStackLayout(show);
@@ -11277,6 +11280,26 @@ SOFTWARE.
     if (imm) imm.onclick = function(){ setStudyImmersion(!studyImmersionActive); };
     var pe = $('problemExitBtn');
     if (pe) pe.onclick = function(){ exitLearningMode(false); };
+    var problemTestBtn = $('problemTestBtn');
+    if (problemTestBtn) problemTestBtn.onclick = async function(){
+      var p = learnGetActive();
+      if (!p || contentKind !== 'problem') return;
+      if (!p.samples || !p.samples.length) {
+        if (window.__appToast) window.__appToast('本题没有内联样例测试点，请在测试台手动设置');
+        return;
+      }
+      if (typeof window.__testLearnProblem !== 'function') {
+        if (window.__appToast) window.__appToast('测试台组件不可用');
+        return;
+      }
+      closeLearnScreen();
+      var res = await window.__testLearnProblem({
+        title: p.title || '题目',
+        samples: p.samples,
+        timeLimit: p.timeLimit || 0
+      });
+      if (res && res.ok === false && res.error && window.__appToast) window.__appToast(res.error);
+    };
     var studyAiBtn = $('studyAiBtn');
     if (studyAiBtn) studyAiBtn.onclick = studyAiOpen;
     var wrongbookBtn = $('studyWrongbookBtn');
@@ -14439,6 +14462,28 @@ SOFTWARE.
       });
     });
   }
+  window.__testLearnProblem = async function(problem){
+    if (running) return { ok:false, error:'测试正在运行，请先结束当前测试。' };
+    var samples = problem && Array.isArray(problem.samples) ? problem.samples : [];
+    var cases = samples.slice(0, MAX_TEST_CASES).map(function(s, idx){
+      var title = (problem.title || '题目') + ' · 样例 ' + (idx + 1);
+      return makeCase(title, s && s.input != null ? s.input : '', s && s.output != null ? s.output : '', true);
+    });
+    if (!cases.length) return { ok:false, error:'本题没有样例测试点。' };
+    var tl = Number(problem && problem.timeLimit) || 0;
+    if (tl > 0) {
+      limitEl.value = Math.max(100, Math.min(60000, Math.round(tl)));
+      saveLimit();
+    }
+    tests = cases;
+    openId = tests.length ? tests[0].id : null;
+    lastSig = null;
+    saveNow();
+    render();
+    openScreen();
+    await runAll();
+    return { ok:true };
+  };
   if (openBtn) openBtn.addEventListener('click', openScreen);
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && !screen.hidden) closeScreen();

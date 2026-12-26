@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
+- Added a one-click “测试本题” action to the learning problem bar: it replaces the test bench with this problem’s sample cases, applies its time limit, opens the test screen, runs all cases automatically, and shows per-case AC/WA/TLE/RE results.
 - Problem mode now imports ordinary programming problems, not just Luogu/web links: a local JSON single problem or array (title, statement, samples, source, limits) imports directly, while Markdown, TXT, Word, PDF and image files are converted by AI when an API key is configured. Samples are added to the test bench automatically.
 - Fixed formal-exam code input freezing below the visible textarea: the line-number gutter was stretching the editor beyond the actual 240px textarea, so lower lines were only highlight text and not editable. Textarea, highlight layer and gutter now share the same height and auto-expand with code. Also ported main-editor Enter auto-indent, auto-pair, Tab and Ctrl+Enter behavior, and added copy-question/copy-code/paste controls plus text-selection support.
 - Rebuilt AI question-bank conversion around source question units: deterministic detection of headings/numbered/typed questions, AI anchor-boundary fallback for irregular documents, one conversion request per source question, strict one-question-or-group per unit, missing/failed units abort the import, no cross-unit dedupe, sequential question IDs, and source-title preservation.
