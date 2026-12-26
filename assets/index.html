@@ -17261,10 +17261,15 @@ SOFTWARE.
     }
     return chunks;
   }
-  function importChunkUserPrompt(chunk, fileName, index, total){
-    return '文件名：' + (fileName || '文档') +
+  function importChunkUserPrompt(chunk, fileName, index, total, unitInfo){
+    var prompt = '文件名：' + (fileName || '文档') +
       '\n这是文档的第 ' + (index + 1) + '/' + total + ' 段。' +
       '\n文档内容开始：\n' + chunk + '\n文档内容结束。';
+    if (unitInfo && unitInfo.unitMode) {
+      var label = String(unitInfo.label || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      prompt += '\n注意：本段是源文的第 ' + (Number(unitInfo.unitIndex) + 1) + ' 道题' + (label ? ('（' + label + '）') : '') + '，本段只包含一道题或一个题组。请只输出一个 question（题组输出一个 group），不要拆成多个 question，不要漏掉输入格式、样例、参考代码和测试点，也不要补入本段以外的题目。';
+    }
+    return prompt;
   }
   function normalizeChunkParsed(parsed){
     if (Array.isArray(parsed)) parsed = { questions: parsed };
@@ -17282,12 +17287,25 @@ SOFTWARE.
     var pieces = [];
     var errors = job.chunkErrors || [];
     (job.chunkResults || []).forEach(function(piece){ if (piece) pieces.push(piece); });
+    var unitMode = !!(job && job.unitMode);
+    var unitResult = unitMode ? buildUnitModeQuestions(job) : null;
+    if (unitMode && unitResult && unitResult.error) {
+      job.resultQuestions = 0;
+      aiWordJobSet(job, 'error', unitResult.error);
+      if (job.target === 'bank') setBankMsg(unitResult.error, 'err');
+      else setHubMsg(unitResult.error, 'err');
+      return;
+    }
     var questions = [];
-    pieces.forEach(function(piece){
-      if (Array.isArray(piece.questions)) questions = questions.concat(piece.questions);
-    });
-    questions = dedupeImportedQuestions(questions);
-    if (job && job.sourceTests && job.sourceTests.count) questions = mergeSplitAiQuestions(questions, job.sourceTests.count);
+    if (unitMode) {
+      questions = unitResult.questions || [];
+    } else {
+      pieces.forEach(function(piece){
+        if (Array.isArray(piece.questions)) questions = questions.concat(piece.questions);
+      });
+      questions = dedupeImportedQuestions(questions);
+      if (job && job.sourceTests && job.sourceTests.count) questions = mergeSplitAiQuestions(questions, job.sourceTests.count);
+    }
     applyImportedSourceTests(job, questions);
     var flatCount = importFlatQuestionCount(questions);
     var expectedCount = Number(job.expectedQuestions) || 0;
@@ -17306,6 +17324,7 @@ SOFTWARE.
     }
     merged.questions = questions;
     if (merged.title) merged.title = String(merged.title).replace(/\s*[（(]\s*第\s*\d+\s*\/\s*\d+\s*段\s*[)）]\s*$/, '').trim();
+    if (unitMode && job.sourceTitle) merged.title = job.sourceTitle;
     if (!merged.title) merged.title = String(job.name || '文档').replace(/\.[^.]+$/, '');
     var replacedBankTitle = '';
     if (job.target === 'bank' && job.replaceBankId) {
@@ -17337,9 +17356,12 @@ SOFTWARE.
         ? ('（' + errors.length + ' 段转换失败，已导入其余内容' + (firstError ? '；原因：' + firstError : '') + '）')
         : (fallbackNote ? ('（' + fallbackNote + '后已恢复）') : '');
       if (shortCount) failNote += '（源文题号标记 ' + expectedCount + ' 题，实际转换 ' + flatCount + ' 题，请检查是否漏题）';
-      var message = (pieces.length > 1 ? ('已合并 ' + pieces.length + ' 段，') : '') + flatCount + ' 题' + fixed + failText;
-      if (job.target === 'bank') setBankMsg((replacedBankTitle ? '文件已通过 AI 转换并替换题库“' + replacedBankTitle + '”。' : '文件已通过 AI 转换为题库。') + (examRepairCount ? '（已自动补全/修复 ' + examRepairCount + ' 处答案）' : '') + failNote, (errors.length || shortCount) ? 'err' : '');
-      else setHubMsg((replacedExamTitle ? '文件已通过 AI 转换并替换考试“' + replacedExamTitle + '”。' : '文件已通过 AI 转换为考试题库。') + (examRepairCount ? '（已自动补全/修复 ' + examRepairCount + ' 处答案）' : '') + failNote, (errors.length || shortCount) ? 'err' : '');
+      var message = unitMode
+        ? ('已按源文逐题校验 ' + questions.length + ' 道源题，导入 ' + flatCount + ' 道显示题目' + fixed + failText)
+        : ((pieces.length > 1 ? ('已合并 ' + pieces.length + ' 段，') : '') + flatCount + ' 题' + fixed + failText);
+      var unitNote = unitMode ? ('（已按源文逐题校验 ' + questions.length + ' 题，未发现缺题/多题）') : (job.boundaryUnverified ? '（未能识别源文题目边界，已按普通转换导入，请核对题数）' : '');
+      if (job.target === 'bank') setBankMsg((replacedBankTitle ? '文件已通过 AI 转换并替换题库“' + replacedBankTitle + '”。' : '文件已通过 AI 转换为题库。') + (examRepairCount ? '（已自动补全/修复 ' + examRepairCount + ' 处答案）' : '') + failNote + unitNote, (errors.length || shortCount) ? 'err' : '');
+      else setHubMsg((replacedExamTitle ? '文件已通过 AI 转换并替换考试“' + replacedExamTitle + '”。' : '文件已通过 AI 转换为考试题库。') + (examRepairCount ? '（已自动补全/修复 ' + examRepairCount + ' 处答案）' : '') + failNote + unitNote, (errors.length || shortCount) ? 'err' : '');
       aiWordJobSet(job, (errors.length || shortCount) ? 'warn' : 'done', message);
     } catch (e) {
       var msg = (e && e.message) || String(e);
@@ -17371,6 +17393,9 @@ SOFTWARE.
         errorText = (e && e.message) || String(e);
       }
     }
+    if (!errorText && job.unitMode && parsed && Array.isArray(parsed.questions) && !parsed.questions.length) {
+      errorText = '本段没有识别出题目（questions 为空）';
+    }
     if (errorText) {
       var fallbackPieces = shouldRetryFailedWordChunk(job, slot.index, errorText);
       if (fallbackPieces) {
@@ -17385,6 +17410,7 @@ SOFTWARE.
           job.chunks.push(piece);
           job.chunkDepths.push(newDepth);
           job.chunkRoots.push(fallbackRoot);
+          if (job.unitMode && Array.isArray(job.chunkUnitLabels)) job.chunkUnitLabels.push(job.chunkUnitLabels[fallbackRoot] || '');
           job.chunkResults.push(null);
           job.chunkCount++;
           prepared.push({ index:newIndex, chunk:piece, depth:newDepth });
@@ -17448,7 +17474,9 @@ SOFTWARE.
     var nativeId = job.id + '#' + index;
     aiNativeJobs[nativeId] = { parentId:job.id, index:index };
     var systemPrompt = job.systemPrompt || examConversionStandard();
-    var userPrompt = importChunkUserPrompt(chunk, job.name || '文档', index, job.chunkCount);
+    var rootIndex = (Array.isArray(job.chunkRoots) && job.chunkRoots[index] != null) ? job.chunkRoots[index] : index;
+    var unitInfo = job.unitMode ? { unitMode:true, unitIndex:rootIndex, label:(job.chunkUnitLabels && job.chunkUnitLabels[rootIndex]) || '' } : null;
+    var userPrompt = importChunkUserPrompt(chunk, job.name || '文档', index, job.chunkCount, unitInfo);
     if (!key) {
       window.__onAiConvert(nativeId, JSON.stringify({ ok:false, error:'请先在 API Key 配置中填写 API Key' }));
       return;
@@ -17531,6 +17559,91 @@ SOFTWARE.
     var tokens = rest.split(/\s+/).filter(Boolean);
     if (tokens.length !== count || !tokens.every(function(t){ return /^-?\d+$/.test(t); })) return null;
     return m[1] + '\n' + tokens.join(' ');
+  }
+  function extractSourceTitle(text){
+    var m = String(text == null ? '' : text).replace(/^\uFEFF/, '').match(/^#{1,2}\s+(.+)$/m);
+    return m ? String(m[1] || '').trim().slice(0, 120) : '';
+  }
+  function extractSourceQuestionUnits(text){
+    var src = String(text == null ? '' : text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    function collect(re, strategy){
+      var matches = [], m;
+      while ((m = re.exec(src))) matches.push({ start:m.index, label:m[0].trim() });
+      if (matches.length < 2) return null;
+      var units = [];
+      for (var i = 0; i < matches.length; i++) {
+        var end = (i + 1 < matches.length) ? matches[i + 1].start : src.length;
+        var body = src.slice(matches[i].start, end).trim();
+        if (body) units.push({ label:matches[i].label, text:body });
+      }
+      return units.length >= 2 ? { strategy:strategy, units:units } : null;
+    }
+    var found = collect(/^#{1,4}\s+(?:大题\s*\d+|第\s*\d+\s*题|题\s*\d+|题目\s*\d+|\d+\s*[、.．]\s*\S)[^\n]*$/gm, 'heading');
+    if (found) return found;
+    found = collect(/^\s*(?:第\s*\d+\s*题|\d{1,4}\s*[、.．)）])\s*[（(]?\s*(?:单选|多选|不定项|判断|填空|简答|编程|问答|论述|材料|阅读)题?[^\n]*$/gm, 'typed');
+    if (found) return found;
+    found = collect(/^第\s*\d+\s*题[^\n]*$/gm, 'numbered');
+    return found;
+  }
+  function buildSourceUnitsFromAnchors(text, anchors){
+    var src = String(text == null ? '' : text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    if (!Array.isArray(anchors) || anchors.length < 2) return null;
+    var starts = [], last = -1;
+    for (var i = 0; i < anchors.length; i++) {
+      var anchor = String(anchors[i] == null ? '' : anchors[i]).trim();
+      if (anchor.length < 4) return null;
+      var at = src.indexOf(anchor, last + 1);
+      if (at < 0 || at <= last) return null;
+      starts.push({ start:at, label:anchor });
+      last = at + anchor.length - 1;
+    }
+    var units = [];
+    for (var j = 0; j < starts.length; j++) {
+      var end = j + 1 < starts.length ? starts[j + 1].start : src.length;
+      var body = src.slice(starts[j].start, end).trim();
+      if (!body) return null;
+      units.push({ label:starts[j].label, text:body });
+    }
+    return units.length >= 2 ? { strategy:'ai-anchors', units:units } : null;
+  }
+  async function detectSourceQuestionUnitsWithAI(text, key, fileName){
+    if (!window.__aiFetchJson || !key) return null;
+    try {
+      var system = [
+        '你是题库分题器。只识别源文档里的顶级题目边界，不转换题目、不改写内容。',
+        '只返回一个 JSON 对象：{"starts":[{"anchor":"..."}]}。',
+        'anchor 必须是源文档中逐字出现的一段文字，取每道题第一行开头足够唯一的片段（建议8–80字），每道题只能有一个 anchor，按源文顺序返回。',
+        '标题、题干、输入输出格式、样例、参考代码、测试点、解析都属于同一道题，不能拆成多个 anchor；子题也不能单独返回；没有把握就返回 {"starts":[]}。'
+      ].join('\n');
+      var user = '文件名：' + (fileName || '文档') + '\n文档内容开始：\n' + text + '\n文档内容结束。';
+      var res = await window.__aiFetchJson((window.__aiEndpoint ? window.__aiEndpoint() : 'https://api.deepseek.com/chat/completions'), {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + key },
+        body: JSON.stringify({
+          model:(window.__aiModel ? window.__aiModel() : 'deepseek-chat'),
+          temperature:0.1,
+          max_tokens:4000,
+          response_format:{ type:'json_object' },
+          messages:[ { role:'system', content:system }, { role:'user', content:user } ]
+        })
+      });
+      if (!res || !res.ok) return null;
+      var data = await res.json();
+      var choice = data && data.choices && data.choices[0];
+      if (!choice || choice.finish_reason === 'length') return null;
+      var content = choice.message && choice.message.content;
+      if (!content) return null;
+      var parsed = parseAIJSONAny(content);
+      var list = parsed && (parsed.starts || parsed.questionStarts || parsed.questions || parsed.items);
+      if (!Array.isArray(list)) return null;
+      var anchors = list.map(function(item){
+        if (item && typeof item === 'object') return item.anchor != null ? item.anchor : (item.start != null ? item.start : (item.text != null ? item.text : ''));
+        return item;
+      });
+      return buildSourceUnitsFromAnchors(text, anchors);
+    } catch (e) {
+      return null;
+    }
   }
   function parseMarkdownTestTable(section){
     var lines = String(section || '').split('\n');
@@ -17661,6 +17774,66 @@ SOFTWARE.
     }
     return questions;
   }
+  function mergeAiUnitParts(parts){
+    var list = (parts || []).filter(Boolean);
+    if (!list.length) return null;
+    if (list.length === 1) return list[0];
+    var allGroups = list.every(function(q){ return q && (q.type === 'group' || Array.isArray(q.subQuestions)); });
+    if (allGroups) {
+      var base = JSON.parse(JSON.stringify(list[0]));
+      base.type = 'group';
+      var subs = [];
+      var stem = '';
+      list.forEach(function(q){
+        if (Array.isArray(q.subQuestions)) subs = subs.concat(q.subQuestions);
+        var st = String(q.stem || '');
+        if (st.length > stem.length) stem = st;
+        if (!base.program && q.program) base.program = q.program;
+        if (!base.programStem && q.programStem) base.programStem = q.programStem;
+        if (!base.language && q.language) base.language = q.language;
+      });
+      if (subs.length) base.subQuestions = subs;
+      if (stem) base.stem = stem;
+      return base;
+    }
+    var merged = JSON.parse(JSON.stringify(list[0]));
+    for (var i = 1; i < list.length; i++) merged = mergeSplitAiQuestionPair(merged, list[i]);
+    return merged;
+  }
+  function renumberImportedUnitQuestions(questions){
+    (questions || []).forEach(function(q, i){
+      if (!q) return;
+      q.id = 'q' + (i + 1);
+      if (q.type === 'group' && Array.isArray(q.subQuestions)) {
+        q.subQuestions.forEach(function(sub, si){ if (sub) sub.id = q.id + 's' + (si + 1); });
+      }
+    });
+  }
+  function buildUnitModeQuestions(job){
+    var count = Number(job && job.unitCount) || 0;
+    if (!(count > 0)) return { error:'源文没有识别出可用的题目单元，已取消导入。' };
+    var roots = [];
+    for (var i = 0; i < count; i++) roots.push([]);
+    (job.chunkResults || []).forEach(function(piece, ci){
+      if (!piece || !Array.isArray(piece.questions)) return;
+      var root = (Array.isArray(job.chunkRoots) && job.chunkRoots[ci] != null) ? Number(job.chunkRoots[ci]) : ci;
+      if (!roots[root]) return;
+      roots[root] = roots[root].concat(piece.questions);
+    });
+    var missing = [];
+    for (i = 0; i < count; i++) if (!roots[i].length) missing.push(i + 1);
+    if (missing.length) return { error:'源文第 ' + missing.slice(0, 5).join('、') + ' 题没有返回题目，本次未导入，避免缺题；请重试转换。' };
+    if (job.chunkErrors && job.chunkErrors.length) return { error:'有 ' + job.chunkErrors.length + ' 个分段转换失败，本次未导入，避免缺题/错题；请重试失败分段。' };
+    var questions = [];
+    for (i = 0; i < count; i++) {
+      var parts = dedupeImportedQuestions(roots[i]);
+      var merged = mergeAiUnitParts(parts);
+      if (!merged) return { error:'源文第 ' + (i + 1) + ' 题无法合并为一道题，本次未导入。' };
+      questions.push(merged);
+    }
+    renumberImportedUnitQuestions(questions);
+    return { questions:questions };
+  }
   function applyImportedSourceTests(job, questions){
     var src = job && job.sourceTests;
     if (!src || !Array.isArray(src.tests) || !Array.isArray(questions) || src.count !== questions.length) return 0;
@@ -17688,10 +17861,32 @@ SOFTWARE.
     }
     readDocumentFile(file, function(msg){
       try { aiWordJobSet(job, 'reading', msg); } catch (e) {}
-    }).then(function(text){
+    }).then(async function(text){
       if (!text.trim()) throw new Error('文档里没有可读取的文字');
       if (text.length > AI_IMPORT_MAX_CHARS) throw new Error('文档过长（超过 ' + AI_IMPORT_MAX_CHARS + ' 字），请拆分后再导入');
-      var chunks = splitImportText(text, AI_IMPORT_CHUNK_SIZE);
+      var srcPack = extractSourceQuestionUnits(text);
+      if (!srcPack) {
+        try {
+          aiWordJobSet(job, 'reading', '正在识别源文题目边界…');
+          var aiPack = await detectSourceQuestionUnitsWithAI(text, key, file && file.name ? file.name : '文档');
+          if (aiPack) srcPack = aiPack;
+        } catch (e) {}
+      }
+      job.boundaryUnverified = !srcPack;
+      var chunks;
+      if (srcPack && srcPack.units && srcPack.units.length >= 2) {
+        chunks = srcPack.units.map(function(unit){ return unit.text; });
+        job.unitMode = true;
+        job.unitCount = chunks.length;
+        job.unitStrategy = srcPack.strategy;
+        job.sourceTitle = extractSourceTitle(text);
+        job.chunkUnitLabels = srcPack.units.map(function(unit){ return unit.label; });
+      } else {
+        chunks = splitImportText(text, AI_IMPORT_CHUNK_SIZE);
+        job.unitMode = false;
+        job.unitCount = 0;
+        job.chunkUnitLabels = [];
+      }
       if (!chunks.length) throw new Error('文档里没有可读取的文字');
       var srcExt = fileExtOf(file && file.name ? file.name : '');
       if (srcExt === 'md' || srcExt === 'markdown' || srcExt === 'txt') job.sourceTests = extractMarkdownDetailedTestSections(text);
@@ -17703,13 +17898,13 @@ SOFTWARE.
       job.chunkRoots = chunks.map(function(chunk, index){ return index; });
       job.chunkLogs = [];
       job.initialChunkCount = chunks.length;
-      job.chunkExpected = chunks.map(function(chunk){ return importChunkQuestionCount(chunk); });
+      job.chunkExpected = chunks.map(function(chunk){ return job.unitMode ? 1 : importChunkQuestionCount(chunk); });
       job.rootQuestionCounts = chunks.map(function(){ return 0; });
-      job.expectedQuestions = job.chunkExpected.reduce(function(sum, n){ return sum + n; }, 0);
+      job.expectedQuestions = job.unitMode ? chunks.length : job.chunkExpected.reduce(function(sum, n){ return sum + n; }, 0);
       job.resultQuestions = 0;
       job.chunkFallbackCount = 0;
       job.systemPrompt = examConversionStandard();
-      aiWordJobSet(job, 'converting', '后台解析 0/' + chunks.length + '…');
+      aiWordJobSet(job, 'converting', job.unitMode ? ('后台逐题转换 0/' + chunks.length + '…') : ('后台解析 0/' + chunks.length + '…'));
       chunks.forEach(function(chunk, index){ startWordChunkJob(job, index, chunk, 0); });
     }).catch(function(e){
       aiWordJobSet(job, 'error', (e && e.message) || String(e));
