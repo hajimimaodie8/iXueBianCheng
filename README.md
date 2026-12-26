@@ -13,7 +13,7 @@ Android 端 C++ 学习与题库应用，当前版本 **1.0.0**。
 - 题库导入、预览、练习、多题库抽取和标记题权重
 - 章节内容、笔记、学习模式、沉浸学习
 - Word / PDF / 图片 / Markdown / TXT / ZIP 导入和 AI 题库转换
-- 题目模式支持普通编程题 JSON/文件导入，并可在题目栏一键设置样例测试点、自动测试并显示 AC/WA/TLE
+- 题目模式支持普通编程题 JSON/文件导入；题目栏可直接用本题样例测试，并就地显示 AC/WA/TLE
 - AI 功能使用用户自己的 API Key（BYOK），Key 只在用户勾选“记住在本机”时保存在本机
 - 支持浅色、深色主题和多种配色方案
 
@@ -23,7 +23,7 @@ Android 端 C++ 学习与题库应用，当前版本 **1.0.0**。
 
 - 包名：`com.example.codelab`
 - versionName：`1.0.0`
-- versionCode：`177`
+- versionCode：`178`
 - 最低 Android：5.0（API 21）
 - 目标 Android：6.0（API 23）
 
@@ -38,7 +38,7 @@ res/                      图标和资源
 assets/index.html         主要界面和前端逻辑（单文件）
 assets/katex/             数学公式渲染
 assets/sample-*           示例题库、考试、学习内容
-examples/spiral-matrix.json  螺旋矩阵普通编程题示例（含 20 个测试点）
+examples/spiral-matrix.json  螺旋矩阵普通编程题示例（含 2 个样例测试点）
 release/CppOnlineCompiler.apk  已构建安装包
 ```
 
