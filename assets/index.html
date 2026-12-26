@@ -1289,10 +1289,10 @@ SOFTWARE.
   .testconfirmscreen{animation:ui-fade .18s ease-out;}
   .testconfirmcard{animation:ui-pop .24s cubic-bezier(.2,.85,.25,1);}
   .learn-panel:not([hidden]){animation:ui-panel-in .22s cubic-bezier(.2,.85,.25,1);}
-  .modal.closing{animation:ui-fade-out .2s ease-in forwards;}
+  .modal.closing{animation:ui-fade-out .2s ease-in forwards;pointer-events:none!important;}
   .modal.closing .modal-card{animation:ui-pop-out .2s ease-in forwards;}
-  .testscreen.closing{animation:ui-screen-out .22s ease-in forwards;}
-  .testconfirmscreen.closing{animation:ui-fade-out .18s ease-in forwards;}
+  .testscreen.closing{animation:ui-screen-out .22s ease-in forwards;pointer-events:none!important;}
+  .testconfirmscreen.closing{animation:ui-fade-out .18s ease-in forwards;pointer-events:none!important;}
   .testconfirmscreen.closing .testconfirmcard{animation:ui-pop-out .18s ease-in forwards;}
   @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
   .learn-problem-row.bank-row{cursor:pointer;}
@@ -16563,6 +16563,7 @@ SOFTWARE.
       '2. 输出必须是完整、可直接 JSON.parse 的 JSON。字符串中的双引号和换行必须正确转义。不要因为文档长而省略题目、题干、选项、代码、测试点或字段；输出紧凑 JSON（不要缩进），但必须完整闭合所有括号。',
       '3. 根对象结构：{"title":"考试标题","description":"考试说明","forbidLock":false,"timeLimitMinutes":0,"questions":[...]}。description 只写简短的考试说明或评分说明，最多 200 字；禁止把题干、选项、代码、题目列表或整篇原文放进 description；没有说明就留空字符串。没有时限时 timeLimitMinutes 填 0；forbidLock 默认 false。',
       '4. questions 按文档顺序包含全部题目。文档中出现“第N题 参考答案”“第N题 测试点”等段落时，它们是第N题的补充：把答案代码并入该题的 reference，把测试点并入 tests，不要把这些段落当成新题，也不要重复输出。',
+      '4.1 一个“## 大题”/“第N题”标题只能对应一个 question。该题的标题、题干、输入输出格式、样例、参考代码、测试点全部属于同一题；不能把标题、输入格式、样例、解析等段落拆成额外题目，也不能把同题重复输出成两道题。',
       '5. 题型按实际内容判断，不要只信标题里写的“简答题”：',
       '- single：单选，options 为选项文本数组，answer 为单个正确选项字母。',
       '- multiple：多选，正确选项至少两个，answer 为字母数组。',
@@ -17286,6 +17287,7 @@ SOFTWARE.
       if (Array.isArray(piece.questions)) questions = questions.concat(piece.questions);
     });
     questions = dedupeImportedQuestions(questions);
+    if (job && job.sourceTests && job.sourceTests.count) questions = mergeSplitAiQuestions(questions, job.sourceTests.count);
     applyImportedSourceTests(job, questions);
     var flatCount = importFlatQuestionCount(questions);
     var expectedCount = Number(job.expectedQuestions) || 0;
@@ -17599,6 +17601,65 @@ SOFTWARE.
       testsBySection.push(tests.length ? tests : null);
     }
     return { count:headings.length, tests:testsBySection };
+  }
+  function aiSplitQuestionRefKey(q){
+    if (!q || q.type !== 'code') return '';
+    var ref = q.reference != null ? String(q.reference) : '';
+    return ref.trim() ? importNormText(ref) : '';
+  }
+  function mergeSplitAiQuestionPair(a, b){
+    var merged = JSON.parse(JSON.stringify(a));
+    var aStem = String(a.stem || '').trim();
+    var bStem = String(b.stem || '').trim();
+    if (aStem && bStem) {
+      if (aStem.indexOf(bStem) >= 0) merged.stem = aStem;
+      else if (bStem.indexOf(aStem) >= 0) merged.stem = bStem;
+      else merged.stem = aStem + '\n\n' + bStem;
+    } else {
+      merged.stem = aStem || bStem;
+    }
+    var aTests = Array.isArray(a.tests) ? a.tests : [];
+    var bTests = Array.isArray(b.tests) ? b.tests : [];
+    var chosenTests = bTests.length > aTests.length ? bTests : aTests;
+    if (chosenTests.length) merged.tests = JSON.parse(JSON.stringify(chosenTests));
+    if (merged.tests && merged.tests.length) {
+      var totalPoints = merged.tests.reduce(function(sum, t){ return sum + (Number(t.points) || 0); }, 0);
+      if (totalPoints > 0) merged.points = roundPointValue(totalPoints);
+    } else {
+      merged.points = Math.max(Number(a.points) || 0, Number(b.points) || 0) || 10;
+    }
+    var aExp = String(a.explanation || '').trim();
+    var bExp = String(b.explanation || '').trim();
+    if (bExp.length > aExp.length) merged.explanation = b.explanation;
+    if (!merged.reference && b.reference) merged.reference = b.reference;
+    if ((merged.answer == null || String(merged.answer).trim() === '') && b.answer != null) merged.answer = b.answer;
+    if (Array.isArray(b.rubric) && b.rubric.length > (Array.isArray(merged.rubric) ? merged.rubric.length : 0)) merged.rubric = b.rubric.slice();
+    if (!merged.program && b.program) merged.program = b.program;
+    if (!merged.programStem && b.programStem) merged.programStem = b.programStem;
+    if (b.allowCode === true) merged.allowCode = true;
+    if (b.allowTest === true) merged.allowTest = true;
+    if (merged.tests && merged.tests.length) merged.grading = 'tests';
+    return merged;
+  }
+  function mergeSplitAiQuestions(questions, sourceCount){
+    if (!Array.isArray(questions) || !(sourceCount > 0)) return questions;
+    var guard = 0;
+    while (questions.length > sourceCount && guard++ < 50) {
+      var mergedPair = false;
+      for (var i = 0; i + 1 < questions.length; i++) {
+        var a = questions[i], b = questions[i + 1];
+        if (!a || !b || a.type !== 'code' || b.type !== 'code') continue;
+        var ra = aiSplitQuestionRefKey(a), rb = aiSplitQuestionRefKey(b);
+        if (!ra || ra !== rb) continue;
+        var hasTests = (Array.isArray(a.tests) && a.tests.length) || (Array.isArray(b.tests) && b.tests.length);
+        if (!hasTests) continue;
+        questions.splice(i, 2, mergeSplitAiQuestionPair(a, b));
+        mergedPair = true;
+        break;
+      }
+      if (!mergedPair) break;
+    }
+    return questions;
   }
   function applyImportedSourceTests(job, questions){
     var src = job && job.sourceTests;
@@ -24341,6 +24402,7 @@ SOFTWARE.
   };
   window.__onAppResume = function(){
     showPendingSimulationNoticeIfAny();
+    setTimeout(function(){ if (typeof window.__recoverAfterAppResume === 'function') window.__recoverAfterAppResume(); }, 0);
   };
   window.__renderExamHub = renderHub;
   seedExamHistoryFromExisting();
@@ -24763,9 +24825,11 @@ SOFTWARE.
       var el = kids[i];
       if (!el || el.nodeType !== 1) continue;
       var isOverlay = el.classList && (el.classList.contains('modal') || el.classList.contains('testscreen') || el.classList.contains('testconfirmscreen'));
-      if (open && !isOverlay) {
+      if (isOverlay) {
+        el.removeAttribute('inert');
+      } else if (open) {
         if (!el.hasAttribute('inert')) el.setAttribute('inert', '');
-      } else if (!open) {
+      } else {
         el.removeAttribute('inert');
       }
     }
@@ -24790,6 +24854,28 @@ SOFTWARE.
     closeTimers.set(el, setTimeout(function(){ finishClose(el, remove); }, CLOSE_MS));
     syncLock();
   }
+  function recoverClosedOverlaysAfterResume(){
+    var closing = document.querySelectorAll('.modal.closing, .testscreen.closing, .testconfirmscreen.closing');
+    Array.prototype.forEach.call(closing, function(el){
+      var t = closeTimers.get(el);
+      if (t) { clearTimeout(t); closeTimers.delete(el); }
+      el.classList.remove('closing');
+      el.hidden = true;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.modal, .testscreen, .testconfirmscreen'), function(el){ el.removeAttribute('inert'); });
+    var visible = document.querySelector('.modal:not([hidden]), .testscreen:not([hidden]), .testconfirmscreen:not([hidden])');
+    if (visible) {
+      var card = visible.querySelector('.modal-card, .testscreen-inner, .testconfirmcard');
+      if (card) card.removeAttribute('inert');
+    }
+    syncLock();
+  }
+  function recoverAfterAppResume(){
+    recoverClosedOverlaysAfterResume();
+    chainTouch = null;
+    stopChainMomentum();
+  }
+  window.__recoverAfterAppResume = recoverAfterAppResume;
   function cancelOverlayClose(el){
     if (!el) return;
     var t = closeTimers.get(el);
@@ -25051,6 +25137,12 @@ SOFTWARE.
     if (ct && ct.resizer) return;
     stopChainMomentum();
   }, { passive: true });
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) { chainTouch = null; stopChainMomentum(); return; }
+    setTimeout(function(){ if (typeof window.__recoverAfterAppResume === 'function') window.__recoverAfterAppResume(); }, 60);
+  });
+  window.addEventListener('focus', function(){ setTimeout(function(){ if (typeof window.__recoverAfterAppResume === 'function') window.__recoverAfterAppResume(); }, 60); });
+  window.addEventListener('pageshow', function(){ setTimeout(function(){ if (typeof window.__recoverAfterAppResume === 'function') window.__recoverAfterAppResume(); }, 60); });
 
   document.addEventListener('selectstart', function(e){
     if (!document.documentElement.classList.contains('overlay-open')) return;
