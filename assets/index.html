@@ -2092,7 +2092,7 @@ SOFTWARE.
         '<li><b>帮助</b>：使用说明在设置 → 帮助中；题目模式导入区有“打开洛谷”录题入口。</li>' +
         '<li><b>洛谷账号</b>：在设置里填写洛谷 UID 绑定，只在本机保存 UID，不保存密码或 Cookie；可解绑或打开个人主页</li>' +
         '<li><b>学习中心</b>：顶部“学习中心”打开，分为题目模式、学习模式、我的笔记、考试模式和题库模式</li>' +
-        '<li><b>题目模式</b>：导入洛谷/其他题目链接；题目栏显示在右侧，样例会自动加入测试点；题目栏下方分隔条可上下拖动调整高度，最大与代码区同高</li>' +
+        '<li><b>题目模式</b>：导入洛谷题号、洛谷/其他平台题目链接，或点“导入普通题目”导入本地 JSON、Markdown、TXT、Word、PDF、图片普通编程题；题目栏显示在右侧，样例会自动加入测试点；题目栏下方分隔条可上下拖动调整高度，最大与代码区同高</li>' +
         '<li><b>学习模式</b>：支持大/小章节切换、章节内容、章节笔记和章节练习；章节练习在右侧学习栏内完成并批改，不打开考试界面。笔记支持可视块编辑、粗体/标题/要点、代码框、表格、内存图（从下往上）、寄存器、栈、队列、链表、哈希表、树状图和导入错题</li>' +
         '<li><b>彩蛋弹幕</b>：顶部提示条按当前语言循环滚动趣味提示；右侧“管理弹幕”可按行编辑当前语言的提示，配置自动保存</li>' +
         '<li><b>示例代码</b>：题目、章节和考试题面中的代码块按语言高亮；学习内容中的代码块可点“转移至代码区”直接写入代码区并运行测试（代码区已有内容会先确认）；题库练习和非模拟考试可把题目代码或整个项目转入主代码区（模拟考试不提供）</li>' +
@@ -5080,7 +5080,7 @@ SOFTWARE.
   }
   function learnParseInput(raw){
     var s = String(raw || '').trim();
-    if (!s) return { error: '请输入洛谷题号或题目链接。' };
+    if (!s) return { error: '请输入洛谷题号或题目链接，或点击“导入普通题目”导入本地文件。' };
     var urlInText = s.match(/https?:\/\/[^\s<>"']+/i);
     if (!urlInText) urlInText = s.match(/(?:www\.)?(?:luogu\.com\.cn|luogu\.com|luogu\.org)\/problem\/[A-Za-z0-9_]+/i);
     if (urlInText) s = urlInText[0];
@@ -5111,7 +5111,7 @@ SOFTWARE.
       var pid3 = learnNormalizePid(idm[1]);
       return { kind: 'luogu', pid: pid3, url: 'https://www.luogu.com.cn/problem/' + pid3 };
     }
-    return { error: '无法识别。请输入洛谷题号（如 P1000）或完整题目链接。' };
+    return { error: '无法识别。请输入洛谷题号（如 P1000）、完整题目链接，或点击“导入普通题目”导入本地文件。' };
   }
 
   var LEARN_ALLOWED_TAGS = { p:1, div:1, span:1, br:1, hr:1, h1:1, h2:1, h3:1, h4:1, h5:1, h6:1, ul:1, ol:1, li:1, pre:1, code:1, strong:1, b:1, em:1, i:1, u:1, s:1, del:1, blockquote:1, table:1, thead:1, tbody:1, tr:1, th:1, td:1, img:1, a:1, sub:1, sup:1, section:1, article:1, details:1, summary:1, figure:1, figcaption:1, dl:1, dt:1, dd:1 };
@@ -10842,6 +10842,235 @@ SOFTWARE.
       if (btn) { btn.disabled = false; btn.textContent = '导入题目'; }
     }
   }
+  function learnSanitizeHtmlString(html){
+    var temp = document.createElement('div');
+    temp.innerHTML = String(html || '');
+    learnSanitizeHtml(temp, location.href || '');
+    return temp.innerHTML;
+  }
+  function learnMarkdownOrHtml(value){
+    var text = String(value == null ? '' : value).trim();
+    if (!text) return '';
+    if (/^\s*<(?:p|div|h[1-6]|pre|ul|ol|li|table|blockquote|section|article|details)\b/i.test(text)) return learnSanitizeHtmlString(text);
+    return learnMarkdown(text);
+  }
+  function learnStatementObjectMarkdown(st){
+    if (!st || typeof st !== 'object') return '';
+    var labels = [
+      ['background', '题目背景'],
+      ['description', '题目描述'],
+      ['input', '输入格式'],
+      ['output', '输出格式'],
+      ['constraints', '数据范围'],
+      ['hint', '提示']
+    ];
+    var parts = [];
+    labels.forEach(function(row){
+      var value = st[row[0]];
+      if (value == null) return;
+      var text = String(value).trim();
+      if (!text) return;
+      parts.push('## ' + row[1] + '\n\n' + text);
+    });
+    return parts.join('\n\n');
+  }
+  function learnLocalSamples(raw){
+    var row = raw && (raw.samples || raw.examples || raw.testcases || raw.testCases);
+    if (row && !Array.isArray(row)) row = [row];
+    var out = [];
+    (Array.isArray(row) ? row : []).forEach(function(item){
+      if (Array.isArray(item)) {
+        out.push({ input: learnText(item[0] || ''), output: learnText(item[1] || '') });
+      } else if (item && typeof item === 'object') {
+        out.push({
+          input: learnText(item.input != null ? item.input : (item.in != null ? item.in : (item.stdin != null ? item.stdin : ''))),
+          output: learnText(item.output != null ? item.output : (item.out != null ? item.out : (item.stdout != null ? item.stdout : '')))
+        });
+      }
+    });
+    return learnUniqueSamples(out);
+  }
+  function learnLocalProblemFromRaw(raw, fallbackTitle, index){
+    if (typeof raw === 'string') raw = { statement: raw };
+    if (!raw || typeof raw !== 'object') return null;
+    var title = String(raw.title || raw.name || fallbackTitle || '普通编程题').trim();
+    if (!title) title = '普通编程题 ' + (index + 1);
+    var html = '';
+    if (typeof raw.html === 'string' && raw.html.trim()) {
+      html = learnSanitizeHtmlString(raw.html);
+    } else {
+      var statement = raw.statement != null ? raw.statement : (raw.description != null ? raw.description : (raw.stem != null ? raw.stem : (raw.content != null ? raw.content : raw.prompt)));
+      if (statement && typeof statement === 'object') statement = learnStatementObjectMarkdown(statement);
+      html = learnMarkdownOrHtml(statement);
+    }
+    if (!html) return null;
+    var samples = learnLocalSamples(raw);
+    if (!samples.length) {
+      try {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        samples = learnUniqueSamples(learnExtractSamples(doc));
+      } catch (e) { samples = []; }
+    }
+    var id = (typeof raw.id === 'string' && raw.id.trim()) ? raw.id.trim() : ('local:' + Date.now().toString(36) + '-' + index + '-' + Math.random().toString(36).slice(2, 7));
+    var out = {
+      id: id,
+      kind: 'local',
+      sourceName: String(raw.sourceName || raw.source || raw.oj || '普通题目').trim() || '普通题目',
+      title: title,
+      url: String(raw.url || '').trim(),
+      pid: String(raw.pid || '').trim(),
+      html: html,
+      samples: samples,
+      timeLimit: Math.max(0, Number(raw.timeLimit != null ? raw.timeLimit : raw.time_limit) || 0),
+      memoryLimit: Math.max(0, Number(raw.memoryLimit != null ? raw.memoryLimit : raw.memory_limit) || 0),
+      fetchedAt: Date.now()
+    };
+    if (raw.difficulty != null && raw.difficulty !== '') out.difficulty = raw.difficulty;
+    return out;
+  }
+  function learnExtractProblemArray(parsed, fallbackTitle){
+    if (!parsed) return [];
+    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed.problems)) return parsed.problems;
+    if (Array.isArray(parsed.learnProblems)) return parsed.learnProblems;
+    if (parsed.problem && typeof parsed.problem === 'object') return [parsed.problem];
+    if (parsed.data && (Array.isArray(parsed.data.problems) || Array.isArray(parsed.data))) return Array.isArray(parsed.data.problems) ? parsed.data.problems : parsed.data;
+    if (parsed.title || parsed.statement || parsed.html || parsed.stem) return [parsed];
+    return [];
+  }
+  function learnParseLocalJsonProblems(text){
+    var raw = String(text || '').replace(/^\uFEFF/, '').trim();
+    if (!raw) throw new Error('JSON 文件是空的。');
+    var data;
+    try { data = JSON.parse(raw); } catch (e) {
+      if (typeof window.__parseAIJSONAny === 'function') data = window.__parseAIJSONAny(raw);
+      else throw new Error('JSON 格式错误：' + ((e && e.message) || e));
+    }
+    if (data && Array.isArray(data.questions)) {
+      throw new Error('这是考试/题库 JSON；普通题目请使用单题对象或题目数组，考试和题库请到对应模式导入。');
+    }
+    var list = learnExtractProblemArray(data);
+    if (!list.length) throw new Error('JSON 中没有找到普通编程题。');
+    return list;
+  }
+  function learnReadTextFileForProblem(file){
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onload = function(){ resolve(String(reader.result || '')); };
+      reader.onerror = function(){ reject(new Error('读取 JSON 文件失败。')); };
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+  function learnAiProblemSystemPrompt(){
+    return [
+      '你是 i学编程的普通编程题转换器。请把给定文档内容转换为学习用的编程题。',
+      '只输出一个 JSON 对象，不要输出 Markdown 代码围栏、前后说明、注释或尾随逗号。',
+      '格式：{"problems":[{"title":"题目标题","sourceName":"来源，默认普通题目","timeLimit":1000,"memoryLimit":262144,"statement":"完整题面 Markdown","samples":[{"input":"输入样例原文","output":"输出样例原文"}]}]}',
+      '规则：',
+      '1. 一道独立编程题输出一个 problems 项；同一题目的题面、输入格式、输出格式、数据范围、提示、样例说明和题给代码必须放在同一项中，不能拆成多题，也不能重复输出。',
+      '2. statement 要完整保留原文题面、题给代码、输入输出格式、数据范围、提示和公式。不要摘要，不要省略，不要编造。代码、数学符号和行首缩进逐字保留。',
+      '3. samples 按题面顺序提取所有输入/输出样例；input 和 output 只放原始样例文本，不要带“输入样例”“输出样例”“样例输入”“样例输出”等标题或代码围栏。',
+      '4. 不要输出参考答案、题解、评分或测试点；题面中原本就有的代码框架、示例代码可以保留在 statement 中。',
+      '5. 没有标题时使用文件名；没有来源时填“普通题目”；没有时间或内存填 0；没有样例填 []。',
+      '6. 只输出完整可解析的 JSON。'
+    ].join('\n');
+  }
+  async function learnAiConvertProblemText(text, fileName, key){
+    if (typeof window.__aiFetchJson !== 'function') throw new Error('AI 转换组件不可用。');
+    var system = learnAiProblemSystemPrompt();
+    var user = '文件名：' + (fileName || '未命名文件') + '\n\n文档内容：\n' + String(text || '');
+    var res = await window.__aiFetchJson((window.__aiEndpoint ? window.__aiEndpoint() : 'https://api.deepseek.com/chat/completions'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: (window.__aiModel ? window.__aiModel() : 'deepseek-chat'),
+        temperature: 0.1,
+        max_tokens: 16000,
+        response_format: { type: 'json_object' },
+        messages: [{ role: 'system', content: system }, { role: 'user', content: user }]
+      })
+    });
+    if (!res.ok) throw new Error('AI 转换失败（HTTP ' + res.status + '）');
+    var data = await res.json();
+    var choice = data && data.choices && data.choices[0];
+    if (choice && choice.finish_reason === 'length') throw new Error('文档太长，AI 输出被截断；请拆分成单题文件后再导入。');
+    var content = choice && choice.message && choice.message.content;
+    if (!content) throw new Error('AI 没有返回普通题目转换结果。');
+    var parsed;
+    try {
+      parsed = (typeof window.__parseAIJSONAny === 'function') ? window.__parseAIJSONAny(content) : JSON.parse(content);
+    } catch (e) {
+      throw new Error('AI 返回的普通题目 JSON 无法解析：' + ((e && e.message) || e));
+    }
+    var list = learnExtractProblemArray(parsed);
+    if (!list.length) throw new Error('AI 转换结果中没有题目。');
+    return list;
+  }
+  function learnAddLocalProblems(rawList, fallbackTitle){
+    var list = [];
+    (Array.isArray(rawList) ? rawList : []).forEach(function(raw, i){
+      var p = learnLocalProblemFromRaw(raw, fallbackTitle, i);
+      if (p) list.push(p);
+    });
+    if (!list.length) throw new Error('没有可导入的普通编程题（缺少题面内容）。');
+    var seen = {};
+    list = list.filter(function(p){
+      if (!p.id || seen[p.id]) return false;
+      seen[p.id] = true;
+      return true;
+    });
+    learnProblems = list.concat(learnProblems.filter(function(p){ return !seen[p.id]; }));
+    if (learnProblems.length > 50) learnProblems = learnProblems.slice(0, 50);
+    learnActiveId = list[0].id;
+    contentKind = 'problem';
+    learnTab = 'problem';
+    learningMode = true;
+    var addedSamples = 0;
+    list.forEach(function(p){ addedSamples += (learnAutoSamples(p) || 0); });
+    var saved = saveLearnState();
+    renderProblemBar();
+    renderLearnScreen();
+    closeLearnScreen();
+    var msg = '已导入 ' + list.length + ' 道普通编程题';
+    if (addedSamples) msg += '，已加入 ' + addedSamples + ' 个样例测试点';
+    if (!saved) msg += '（题库保存失败）';
+    if (window.__appToast) window.__appToast(msg);
+    return list.length;
+  }
+  async function importLearnProblemFile(file){
+    if (!file || learnImporting) return;
+    learnImporting = true;
+    var btn = $('learnProblemFileBtn');
+    var oldText = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '转换中…'; }
+    try {
+      var ext = String(file.name || '').split('.').pop().toLowerCase();
+      if (ext === 'json') {
+        setLearnMessage('正在读取普通题 JSON…', '');
+        var jsonText = await learnReadTextFileForProblem(file);
+        var jsonList = learnParseLocalJsonProblems(jsonText);
+        learnAddLocalProblems(jsonList, String(file.name || '').replace(/\.[^.]+$/, '') || '普通编程题');
+      } else {
+        var key = (typeof window.__aiGetKey === 'function') ? window.__aiGetKey() : '';
+        if (!key) throw new Error('导入 Markdown、TXT、Word、PDF 或图片需要先在“API Key 配置”里填写 API Key。');
+        if (typeof window.__readDocumentFile !== 'function') throw new Error('文档读取组件不可用，请更新 App。');
+        setLearnMessage('正在读取文件…', '');
+        var text = await window.__readDocumentFile(file, function(msg){
+          if (msg) setLearnMessage(msg, '');
+        });
+        if (!String(text || '').trim()) throw new Error('没有读到题目文字。');
+        if (String(text).length > 80000) throw new Error('文档太长，请拆分成单题文件后再导入。');
+        setLearnMessage('AI 正在转换普通编程题…', '');
+        var aiList = await learnAiConvertProblemText(text, file.name || '', key);
+        learnAddLocalProblems(aiList, String(file.name || '').replace(/\.[^.]+$/, '') || '普通编程题');
+      }
+    } catch (e) {
+      setLearnMessage('导入失败：' + ((e && e.message) || e), 'err');
+    } finally {
+      learnImporting = false;
+      if (btn) { btn.disabled = false; btn.textContent = oldText || '导入普通题目'; }
+    }
+  }
   function problemMaxHeight(){
     var ed = document.querySelector('.ed');
     var h = ed ? ed.getBoundingClientRect().height : 0;
@@ -11025,6 +11254,17 @@ SOFTWARE.
     if (ex) ex.onclick = function(){ exitLearningMode(true); };
     var imp = $('learnImportBtn');
     if (imp) imp.onclick = importLearnProblem;
+    var learnProblemFileBtn = $('learnProblemFileBtn');
+    if (learnProblemFileBtn) learnProblemFileBtn.onclick = function(){
+      var fileInput = $('learnProblemFile');
+      if (fileInput) fileInput.click();
+    };
+    var learnProblemFile = $('learnProblemFile');
+    if (learnProblemFile) learnProblemFile.addEventListener('change', function(){
+      var file = this.files && this.files[0];
+      this.value = '';
+      if (file) importLearnProblemFile(file);
+    });
     var learnLuogu = $('learnOpenLuoguBtn');
     if (learnLuogu) learnLuogu.onclick = function(){
       if (window.__openExternalUrl) window.__openExternalUrl('https://www.luogu.com.cn/problem/list');
@@ -13018,14 +13258,16 @@ SOFTWARE.
       <div class="learn-card">
         <div class="learn-card-title">导入题目</div>
         <div class="learn-import-row">
-          <input id="learnInput" type="text" autocomplete="off" spellcheck="false" placeholder="洛谷题号，如 P1000，或粘贴题目链接">
+          <input id="learnInput" type="text" autocomplete="off" spellcheck="false" placeholder="洛谷题号，如 P1000，或粘贴任意平台题目链接">
           <button id="learnImportBtn" class="testbtn primary" type="button">导入题目</button>
         </div>
         <div class="learn-actions">
+          <button id="learnProblemFileBtn" class="testbtn" type="button">导入普通题目</button>
           <button id="learnOpenLuoguBtn" class="testbtn" type="button"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-external"></use></svg><span data-ui="打开洛谷">打开洛谷</span></button>
         </div>
+        <input id="learnProblemFile" type="file" accept=".json,.md,.markdown,.txt,.docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.gif" hidden>
         <div id="learnMsg" class="testmsg" hidden></div>
-        <p class="learn-hint">支持洛谷题号（如 P1000）和题目链接；其他平台的编程题链接会尝试自动识别题面和样例测试点。也可以在洛谷选题，复制题号或题目链接后回到上方导入。</p>
+        <p class="learn-hint">支持洛谷题号（如 P1000）、洛谷链接和其他平台编程题链接。也可以点“导入普通题目”，导入本地 JSON、Markdown、TXT、Word（.docx）、PDF 或图片中的普通编程题；JSON 可直接导入单题或题目数组，其余文件由 AI 转换，需要先配置 API Key。导入后会按样例生成测试点。</p>
       </div>
       <div class="learn-card">
         <div class="learn-card-title">我的题目 <span id="learnCount" class="learn-count"></span></div>
@@ -16568,6 +16810,7 @@ SOFTWARE.
     if (ext === 'zip') return await extractZipText(file, onProgress, 0);
     throw new Error('仅支持 Word (.docx)、PDF、图片、Markdown、TXT 和 ZIP 文件');
   }
+  window.__readDocumentFile = readDocumentFile;
   function examConversionStandard(){
     return [
       '你是 i学编程的考试题库转换器。请把下面的文档内容转换为“一场考试”的 JSON 对象。',
