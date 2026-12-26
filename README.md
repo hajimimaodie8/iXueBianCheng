@@ -13,7 +13,7 @@ Android 端 C++ 学习与题库应用，当前版本 **1.0.0**。
 - 题库导入、预览、练习、多题库抽取和标记题权重
 - 章节内容、笔记、学习模式、沉浸学习
 - Word / PDF / 图片 / Markdown / TXT / ZIP 导入和 AI 题库转换
-- 题目模式支持普通编程题 JSON/文件导入；题目栏可直接用本题样例测试，并就地显示 AC/WA/TLE
+- 题目模式支持普通编程题 JSON/文件导入；普通题最多保留 2 个样例，题目栏可编辑题目、直接用本题样例测试并就地显示 AC/WA/TLE
 - AI 功能使用用户自己的 API Key（BYOK），Key 只在用户勾选“记住在本机”时保存在本机
 - 支持浅色、深色主题和多种配色方案
 
@@ -23,7 +23,7 @@ Android 端 C++ 学习与题库应用，当前版本 **1.0.0**。
 
 - 包名：`com.example.codelab`
 - versionName：`1.0.0`
-- versionCode：`178`
+- versionCode：`179`
 - 最低 Android：5.0（API 21）
 - 目标 Android：6.0（API 23）
 

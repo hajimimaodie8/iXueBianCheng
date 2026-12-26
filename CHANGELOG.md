@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
+- Compacted ordinary problem samples into one tight row per sample and capped them at two, including a migration for already-imported 20-sample problems and their sample-generated test points. Added an “编辑题目” button in the problem bar; saving clears stale inline test results.
 - Changed problem testing to run directly inside the problem bar: “测试本题” now uses the problem’s samples, shows AC/WA/TLE/RE per test point in place, and no longer opens the test screen or changes the test bench. Ordinary problem import now replaces tests with the imported problem’s samples and replaces a same-title local problem, avoiding test-point pile-up. The spiral matrix example now contains only its two official samples.
 - Problem mode now imports ordinary programming problems, not just Luogu/web links: a local JSON single problem or array (title, statement, samples, source, limits) imports directly, while Markdown, TXT, Word, PDF and image files are converted by AI when an API key is configured. Samples are added to the test bench automatically.
 - Fixed formal-exam code input freezing below the visible textarea: the line-number gutter was stretching the editor beyond the actual 240px textarea, so lower lines were only highlight text and not editable. Textarea, highlight layer and gutter now share the same height and auto-expand with code. Also ported main-editor Enter auto-indent, auto-pair, Tab and Ctrl+Enter behavior, and added copy-question/copy-code/paste controls plus text-selection support.

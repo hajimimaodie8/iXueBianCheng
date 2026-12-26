@@ -856,11 +856,11 @@ SOFTWARE.
   
   .problembar-body{position:relative;flex:1;min-height:0;overflow-y:auto;padding:10px 12px;font-size:12.5px;line-height:1.65;color:var(--text);}
   .problembar-body h3{font-size:12.5px;font-weight:600;margin:10px 0 4px;color:var(--text);}
-  .problem-test-panel{margin:0 0 10px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);}
-  .problem-test-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;font-size:12px;color:var(--text2);}
+  .problem-test-panel{margin:0 0 8px;padding:6px 8px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);}
+  .problem-test-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px;font-size:11.5px;color:var(--text2);}
   .problem-test-head b{color:var(--text);font-weight:600;}
   .problem-test-summary{color:var(--text3);font-size:11px;}
-  .problem-test-row{display:flex;align-items:center;gap:8px;min-height:24px;padding:3px 0;border-top:1px solid var(--line);font-size:12px;}
+  .problem-test-row{display:flex;align-items:center;gap:6px;min-height:20px;padding:1px 0;border-top:1px solid var(--line);font-size:11.5px;}
   .problem-test-row:first-of-type{border-top:0;}
   .problem-test-name{flex:1;min-width:0;color:var(--text2);}
   .problem-test-time{flex:none;color:var(--text3);font-size:11px;}
@@ -892,6 +892,11 @@ SOFTWARE.
   .learn-sample-label{font-size:10.5px;color:var(--text3);margin:0 0 3px;}
   .learn-sample pre{margin:0 0 8px;background:var(--field-bg);border:0;padding:8px 10px;border-radius:8px;white-space:pre;overflow:auto;font:12px/1.5 var(--dsh-mono,ui-monospace,monospace);}
   .learn-sample pre:last-child{margin-bottom:0;}
+  .learn-samples{margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;}
+  .learn-sample-row{display:flex;align-items:center;gap:6px;min-height:22px;padding:1px 0;border-top:1px solid var(--line);font-size:11px;line-height:1.35;}
+  .learn-sample-row:first-child{border-top:0;}
+  .learn-sample-index,.learn-sample-tag{flex:none;color:var(--text3);font-size:11px;}
+  .learn-sample-row code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;border-radius:0;background:transparent;color:var(--text);font:11px/1.35 var(--dsh-mono,ui-monospace,monospace);}
   .learn-problem-html{overflow-wrap:anywhere;}
   .mobile-runbar{display:flex;gap:8px;align-items:center;margin-top:10px;}
   .mobile-runbar button{flex:1;min-height:44px;}
@@ -1946,6 +1951,7 @@ SOFTWARE.
         <span id="problemBarTitle" class="problembar-title"></span>
         <span class="problembar-actions">
           <button id="problemTestBtn" class="testbtn" type="button" title="用本题样例直接在题目栏测试，不打开测试台" hidden><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-test"></use></svg>测试本题</button>
+          <button id="problemEditBtn" class="testbtn" type="button" title="编辑题目内容" hidden><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg>编辑题目</button>
           <button id="studyWrongbookBtn" class="testbtn" type="button" title="打开错题本"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg><span data-ui="错题本">错题本</span></button>
           <button id="studyImmersionBtn" class="testbtn" type="button" title="隐藏代码区和输入输出区，只保留学习栏" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-focus"></use></svg><span id="studyImmersionText">沉浸学习</span></button>
           <button id="contentLockBtn" class="testbtn lockbtn" type="button" title="锁定内容区高度" aria-pressed="false"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg><span id="contentLockText" data-ui="锁定高度">锁定高度</span></button>
@@ -2107,7 +2113,7 @@ SOFTWARE.
         '<li><b>帮助</b>：使用说明在设置 → 帮助中；题目模式导入区有“打开洛谷”录题入口。</li>' +
         '<li><b>洛谷账号</b>：在设置里填写洛谷 UID 绑定，只在本机保存 UID，不保存密码或 Cookie；可解绑或打开个人主页</li>' +
         '<li><b>学习中心</b>：顶部“学习中心”打开，分为题目模式、学习模式、我的笔记、考试模式和题库模式</li>' +
-        '<li><b>题目模式</b>：导入洛谷题号、洛谷/其他平台题目链接，或点“导入普通题目”导入本地 JSON、Markdown、TXT、Word、PDF、图片普通编程题；题目栏显示在右侧，导入普通题会把测试点设置为该题样例；题目栏的“测试本题”直接用本题样例在当前题目栏内测试并显示 AC / WA / TLE 等结果，不打开测试台；题目栏下方分隔条可上下拖动调整高度，最大与代码区同高</li>' +
+        '<li><b>题目模式</b>：导入洛谷题号、洛谷/其他平台题目链接，或点“导入普通题目”导入本地 JSON、Markdown、TXT、Word、PDF、图片普通编程题；题目栏显示在右侧，普通题最多保留前 2 个样例，样例按每行一个紧凑显示；题目栏的“测试本题”直接用本题样例在当前题目栏内测试并显示 AC / WA / TLE 等结果，不打开测试台；“编辑题目”可修改题面并保存；题目栏下方分隔条可上下拖动调整高度，最大与代码区同高</li>' +
         '<li><b>学习模式</b>：支持大/小章节切换、章节内容、章节笔记和章节练习；章节练习在右侧学习栏内完成并批改，不打开考试界面。笔记支持可视块编辑、粗体/标题/要点、代码框、表格、内存图（从下往上）、寄存器、栈、队列、链表、哈希表、树状图和导入错题</li>' +
         '<li><b>彩蛋弹幕</b>：顶部提示条按当前语言循环滚动趣味提示；右侧“管理弹幕”可按行编辑当前语言的提示，配置自动保存</li>' +
         '<li><b>示例代码</b>：题目、章节和考试题面中的代码块按语言高亮；学习内容中的代码块可点“转移至代码区”直接写入代码区并运行测试（代码区已有内容会先确认）；题库练习和非模拟考试可把题目代码或整个项目转入主代码区（模拟考试不提供）</li>' +
@@ -3712,6 +3718,18 @@ SOFTWARE.
       studyActiveId = storedLearn.activeChapterId || '';
     }
   } catch (e) { learnProblems = []; learnActiveId = ''; learningMode = false; contentKind = 'problem'; studyActiveId = ''; }
+  var migrateTrimmed = false;
+  learnProblems.forEach(function(p){
+    if (p && p.kind === 'local' && Array.isArray(p.samples) && p.samples.length > 2) {
+      p.samples = p.samples.slice(0, 2);
+      migrateTrimmed = true;
+    }
+  });
+  if (migrateTrimmed) {
+    try {
+      localStorage.setItem('cpp_learn_v1', JSON.stringify({ problems: learnProblems, activeId: learnActiveId, mode: learningMode, contentKind: contentKind, activeChapterId: studyActiveId }));
+    } catch (e) {}
+  }
   try {
     var storedStudy = JSON.parse(localStorage.getItem('cpp_study_chapters_v1') || '[]');
     if (Array.isArray(storedStudy)) studyChapters = storedStudy.filter(function(c){ return c && c.id; });
@@ -5737,11 +5755,17 @@ SOFTWARE.
   }
   function learnSamplesHtml(p){
     if (!p || !p.samples || !p.samples.length) return '';
+    var samples = p.samples.slice(0, 2);
     var html = '<div class="learn-samples">';
-    p.samples.forEach(function(s, i){
-      html += '<div class="learn-sample"><div class="learn-sample-head">样例 #' + (i + 1) + '</div>' +
-        '<div class="learn-sample-label">输入</div><pre>' + learnEsc(s.input || '') + '</pre>' +
-        '<div class="learn-sample-label">输出</div><pre>' + learnEsc(s.output || '') + '</pre></div>';
+    samples.forEach(function(s, i){
+      var input = String(s.input == null ? '' : s.input).replace(/(?:\r?\n)+$/, '').replace(/\r?\n/g, ' ⏎ ');
+      var output = String(s.output == null ? '' : s.output).replace(/(?:\r?\n)+$/, '').replace(/\r?\n/g, ' ⏎ ');
+      var raw = '输入：\n' + String(s.input == null ? '' : s.input) + '\n\n输出：\n' + String(s.output == null ? '' : s.output);
+      html += '<div class="learn-sample-row" title="' + learnEsc(raw) + '">' +
+        '<span class="learn-sample-index">样例 ' + (i + 1) + '</span>' +
+        '<span class="learn-sample-tag">入</span><code>' + learnEsc(input || '（空）') + '</code>' +
+        '<span class="learn-sample-tag">出</span><code>' + learnEsc(output || '（空）') + '</code>' +
+        '</div>';
     });
     return html + '</div>';
   }
@@ -5829,9 +5853,11 @@ SOFTWARE.
       save:function(updated){
         updated.id = p.id;
         updated.fetchedAt = p.fetchedAt || Date.now();
+        if (updated.kind === 'local' && Array.isArray(updated.samples) && updated.samples.length > 2) updated.samples = updated.samples.slice(0, 2);
         var idx = learnProblems.indexOf(p);
         if (idx >= 0) learnProblems[idx] = updated;
         else learnProblems.unshift(updated);
+        if (learnInlineTestState && learnInlineTestState.problemId === p.id) learnInlineTestState = null;
         saveLearnState();
         renderProblemBar();
         renderLearnScreen();
@@ -10698,6 +10724,8 @@ SOFTWARE.
     if (rz) rz.hidden = !show;
     var problemTestBtn = $('problemTestBtn');
     if (problemTestBtn) problemTestBtn.hidden = !(show && contentKind === 'problem');
+    var problemEditBtn = $('problemEditBtn');
+    if (problemEditBtn) problemEditBtn.hidden = !(show && contentKind === 'problem');
     if (!bar) return;
     bar.hidden = !show;
     syncLearningStackLayout(show);
@@ -10986,6 +11014,7 @@ SOFTWARE.
         samples = learnUniqueSamples(learnExtractSamples(doc));
       } catch (e) { samples = []; }
     }
+    samples = samples.slice(0, 2);
     var id = (typeof raw.id === 'string' && raw.id.trim()) ? raw.id.trim() : ('local:' + Date.now().toString(36) + '-' + index + '-' + Math.random().toString(36).slice(2, 7));
     var out = {
       id: id,
@@ -11386,7 +11415,7 @@ SOFTWARE.
         phase: 'running',
         results: [],
         done: 0,
-        total: p.samples.length,
+        total: Math.min(p.samples.length, 2),
         limitMs: p.timeLimit || 0,
         compileError: '',
         error: ''
@@ -11435,6 +11464,12 @@ SOFTWARE.
         btn.disabled = false;
         btn.innerHTML = oldHtml;
       }
+    };
+    var problemEditBtn = $('problemEditBtn');
+    if (problemEditBtn) problemEditBtn.onclick = function(){
+      var p = learnGetActive();
+      if (!p || contentKind !== 'problem') return;
+      openLearnProblemEditor(p);
     };
     var studyAiBtn = $('studyAiBtn');
     if (studyAiBtn) studyAiBtn.onclick = studyAiOpen;
@@ -14600,7 +14635,7 @@ SOFTWARE.
   }
   window.__runLearnProblemInline = async function(problem, opts){
     opts = opts || {};
-    var samples = problem && Array.isArray(problem.samples) ? problem.samples : [];
+    var samples = problem && Array.isArray(problem.samples) ? problem.samples.slice(0, 2) : [];
     var cases = samples.slice(0, MAX_TEST_CASES).map(function(s, idx){
       var title = (problem.title || '题目') + ' · 测试点 ' + (idx + 1);
       return makeCase(title, s && s.input != null ? s.input : '', s && s.output != null ? s.output : '', true);
@@ -14623,7 +14658,7 @@ SOFTWARE.
   };
   window.__setLearnProblemTests = function(samples, label){
     if (running || !Array.isArray(samples) || !samples.length) return 0;
-    var cases = samples.slice(0, MAX_TEST_CASES).map(function(s, idx){
+    var cases = samples.slice(0, 2).map(function(s, idx){
       var title = (label || '题目') + ' · 样例 ' + (idx + 1);
       return makeCase(title, s && s.input != null ? s.input : '', s && s.output != null ? s.output : '', true);
     });
@@ -14640,8 +14675,29 @@ SOFTWARE.
     if (e.key === 'Escape' && !screen.hidden) closeScreen();
   });
 
+  function trimSampleTestsPerTitle(){
+    var counts = {}, kept = [];
+    tests.forEach(function(t){
+      var name = String(t.name || '');
+      var marker = ' · 样例 ';
+      var at = name.lastIndexOf(marker);
+      if (at >= 0) {
+        var prefix = name.slice(0, at);
+        counts[prefix] = (counts[prefix] || 0) + 1;
+        if (counts[prefix] > 2) return;
+      }
+      kept.push(t);
+    });
+    if (kept.length !== tests.length) {
+      tests = kept;
+      if (openId && !tests.some(function(t){ return t.id === openId; })) openId = null;
+      lastSig = null;
+      saveNow();
+    }
+  }
   loadSaved();
   loadLimit();
+  trimSampleTestsPerTitle();
   render();
 })();
 
