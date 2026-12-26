@@ -3,7 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
-- Hardened bank import and processing: JSON files now accept UTF-8 BOM/code fences, Markdown source-test recovery also covers real test tables, question-count detection no longer counts numbered lists, AI completion reuses source tests, stale AI source snapshots and dependent formal exams are cleaned on bank replacement, and bank optimization/editor AI formatting no longer blanks fields. Multi-bank exam builder now scales test-point scores to the configured per-type score.
+- Hardened bank import and processing: JSON files now accept UTF-8 BOM/code fences, Markdown source-test recovery also covers real test tables and strict “line count / numeric input” descriptions, question-count detection no longer counts numbered lists, AI completion reuses source tests, stale AI source snapshots and dependent formal exams are cleaned on bank replacement, and bank optimization/editor AI formatting no longer blanks fields or breaks chapters without questions. Multi-bank exam builder now scales test-point scores to the configured per-type score.
 - Fixed AI optimization and Markdown import silently dropping test points: the content editor now keeps original tests, points, answers and question structure after AI formatting, and Markdown files with detailed test sections restore missing test cases locally.
 - Fixed exam and question-bank editor losing edited question points: test-based questions now scale test-point scores to the question total, and both editor paths save the edited total on reopen.
 - Local code editor and runtime modules for C++, C, Java, C#, Python, Go and Rust.

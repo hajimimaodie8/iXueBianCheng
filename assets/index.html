@@ -17509,6 +17509,27 @@ SOFTWARE.
     for (var i = 0; i < files.length; i++) await expandAiImportFile(files[i], 0, out);
     return out;
   }
+  function expandMarkdownTableInput(text){
+    var s = String(text == null ? '' : text).replace(/\s*[（(][^（）()]*[）)]\s*$/, '').trim();
+    var m = s.match(/^(\d+)\s*\/\s*(.+)$/);
+    if (!m) return null;
+    var count = Number(m[1]);
+    var rest = String(m[2] || '').trim();
+    if (!(count > 0)) return null;
+    if (/…|\.\.\./.test(rest)) {
+      var r = rest.match(/^(-?\d+)\s+(-?\d+)\s+(-?\d+)\s*(?:…|\.\.\.)\s*(-?\d+)$/);
+      if (!r) return null;
+      var a = Number(r[1]), b = Number(r[2]), c = Number(r[3]), end = Number(r[4]);
+      if (!(b === a + 1 && c === a + 2 && end >= c)) return null;
+      if (end - a + 1 !== count) return null;
+      var seq = [];
+      for (var v = a; v <= end; v++) seq.push(String(v));
+      return m[1] + '\n' + seq.join(' ');
+    }
+    var tokens = rest.split(/\s+/).filter(Boolean);
+    if (tokens.length !== count || !tokens.every(function(t){ return /^-?\d+$/.test(t); })) return null;
+    return m[1] + '\n' + tokens.join(' ');
+  }
   function parseMarkdownTestTable(section){
     var lines = String(section || '').split('\n');
     for (var i = 0; i < lines.length; i++) {
@@ -17525,6 +17546,13 @@ SOFTWARE.
         tests.push({ input:cells[1], output:cells[2], points:isFinite(pts) && pts > 0 ? pts : 1 });
       }
       if (!tests.length) continue;
+      // Some tables use “5 / 12 45 7 33 20” to describe a two-line input. Accept it only when every row
+      // follows a strict “line count / numeric values” form; otherwise skip the table.
+      var expanded = tests.map(function(t){ return expandMarkdownTableInput(t.input); });
+      if (expanded.every(function(v){ return v != null; })) {
+        tests.forEach(function(t, idx){ t.input = expanded[idx]; });
+        return tests;
+      }
       // Tables that describe inputs instead of giving them (e.g. “见完整数据”, “两行，回车分隔”) are not safe to use.
       if (tests.some(function(t){ return /[（(]|…|\.\.\.|两行|回车|说明|如下|见下/.test(String(t.input || '')); })) return null;
       return tests;
