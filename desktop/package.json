@@ -1,0 +1,47 @@
+{
+  "name": "ixue-biancheng-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "i学编程 Windows desktop prototype",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.example.codelab.desktop",
+    "productName": "i学编程",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "assets/**/*",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "iXueBianCheng-${version}-portable.exe"
+    }
+  },
+  "author": "iXueBianCheng"
+}

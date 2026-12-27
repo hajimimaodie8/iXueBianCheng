@@ -1,0 +1,6 @@
+node_modules/
+dist/
+electron-win.zip
+electron-linux-arm64.zip
+electron-linux.zip
+*.log

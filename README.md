@@ -17,6 +17,7 @@ Android 端 C++ 学习与题库应用，当前版本 **1.0.0**。
 - 题目模式只有“网站题目”和“导入题目”两个来源标签；题目栏只展示前 2 个样例，但保留全部测试点，测试结果以一排紧凑状态显示；支持编辑题目
 - AI 功能使用用户自己的 API Key（BYOK），Key 只在用户勾选“记住在本机”时保存在本机
 - 支持浅色、深色主题和多种配色方案
+- Windows 桌面原型（Electron，复用同一套界面与题库；支持桌面文件保存、剪贴板和网站题目抓取）
 
 ## 安装
 
@@ -41,7 +42,18 @@ assets/katex/             数学公式渲染
 assets/sample-*           示例题库、考试、学习内容
 examples/spiral-matrix.json  螺旋矩阵普通编程题示例（含 20 个测试点）
 release/CppOnlineCompiler.apk  已构建安装包
+desktop/                  Windows Electron 桌面原型源码
 ```
+
+## Windows 桌面原型
+
+桌面版源码位于 [desktop/](desktop/)，使用 Electron 复用现有网页界面。当前原型已实现：
+
+- 桌面窗口、文件导入、保存对话框、剪贴板和网页抓取桥接；
+- 普通题 JSON 导入、样例/测试点、题目内联测试；
+- 代码运行与测试暂时仍使用原 Godbolt 网络接口，本机编译器接入是下一步。
+
+构建方式见 [desktop/README.md](desktop/README.md)。便携版 exe 体积较大，未提交到仓库，构建产物放在手机的下载目录。
 
 ## 构建
 

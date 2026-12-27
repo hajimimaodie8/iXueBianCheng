@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
+- Added a Windows desktop prototype (Electron): desktop window, file import/save, clipboard and cross-origin webpage fetch bridge. It reuses the existing HTML UI; code running/testing still uses the Godbolt network compiler until local toolchains are integrated.
 - Added external hardware keyboard detection (including hot-plug): when a physical keyboard is present, editable fields get inputmode=none and the soft keyboard is hidden with WebView focus fallback; disconnecting restores normal soft keyboard behavior.
 - Problem import now has exactly two source tabs: “网站题目” (Luogu/other site links) and “导入题目” (local files). Problem source chips are normalized to the same two labels; legacy “自制压轴题”/site-specific labels are migrated.
 - Compacted ordinary problem samples into one tight row per sample and show only the first two in the problem bar while keeping every test point for actual testing. Problem test results now render as a single compact row of AC/WA/TLE status words rather than one row per test point. Added an “编辑题目” button in the problem bar; saving clears stale inline test results.

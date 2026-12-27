@@ -1,0 +1,171 @@
+{
+  "id": "exam:demo-cpp",
+  "title": "示例考试：C++ 基础",
+  "description": "覆盖单选、多选、不定项、判断、简答、编程题和共用程序题，含测试点评分、AI 批改、隐藏得分要点和限时练习。",
+  "questions": [
+    {
+      "id": "demo-q1",
+      "type": "single",
+      "stem": "在 C++ 中，标准输入流对象是哪一个？",
+      "options": [
+        "cin",
+        "cout",
+        "cerr",
+        "clog"
+      ],
+      "answer": "A",
+      "points": 10,
+      "explanation": "cin 是标准输入流对象，cout 是标准输出流对象。"
+    },
+    {
+      "id": "demo-q2",
+      "type": "multiple",
+      "stem": "下列哪些是合法的 C++ 标识符？",
+      "options": [
+        "_count",
+        "2sum",
+        "int",
+        "myVar"
+      ],
+      "answer": [
+        "A",
+        "D"
+      ],
+      "points": 20,
+      "explanation": "_count 和 myVar 是合法标识符；2sum 不能以数字开头，int 是关键字。"
+    },
+    {
+      "id": "demo-q3",
+      "type": "indefinite",
+      "stem": "下列哪些是 C++ 关键字？（正确选项 1–5 个）",
+      "options": [
+        "class",
+        "vector",
+        "const",
+        "auto",
+        "string"
+      ],
+      "answer": [
+        "A",
+        "C",
+        "D"
+      ],
+      "maxAnswers": 5,
+      "points": 20,
+      "explanation": "class、const、auto 是关键字；vector 和 string 是标准库类型。"
+    },
+    {
+      "id": "demo-q4",
+      "type": "judge",
+      "stem": "C++ 中 main 函数的返回类型通常应为 int。",
+      "answer": true,
+      "points": 10,
+      "explanation": "main 通常返回 int，0 表示正常结束。"
+    },
+    {
+      "id": "demo-q5",
+      "type": "code",
+      "stem": "编写程序：读入两个整数 a 和 b，输出 a+b。\n\n参考下面的代码框架，补全程序：\n\n```cpp\n#include <iostream>\nusing namespace std;\nint main(){\n    // 在这里补全\n    return 0;\n}\n```",
+      "reference": "使用 cin 读入两个整数，再输出它们的和。",
+      "allowCode": true,
+      "language": "cpp",
+      "points": 40,
+      "allowTest": true,
+      "grading": "tests",
+      "tests": [
+        {
+          "input": "1 2\n",
+          "output": "3\n",
+          "points": 10
+        },
+        {
+          "input": "10 20\n",
+          "output": "30\n",
+          "points": 15
+        },
+        {
+          "input": "-3 8\n",
+          "output": "5\n",
+          "points": 15
+        }
+      ],
+      "explanation": "用 cin 读入 a、b，再用 cout 输出 a+b；注意不要输出提示语。"
+    },
+    {
+      "id": "demo-q6",
+      "type": "short",
+      "stem": "简述 C++ 中 vector 与普通数组的一个主要区别。",
+      "reference": "vector 可以动态扩容，普通数组大小固定。",
+      "points": 20,
+      "explanation": "vector 可动态扩容，普通数组大小固定。"
+    },
+    {
+      "id": "demo-q7",
+      "type": "code",
+      "stem": "阅读下面的代码，写出程序输出：\n\n```cpp\n#include <iostream>\nint main(){ int x = 1; std::cout << x + 1; }\n```",
+      "reference": "程序输出：2",
+      "allowCode": false,
+      "language": "cpp",
+      "points": 10,
+      "allowTest": false,
+      "grading": "ai",
+      "explanation": "程序输出 2。"
+    },
+    {
+      "id": "demo-q8",
+      "type": "code",
+      "stem": "补全程序：读入整数 n，输出 1+2+...+n 的和。\n\n参考下面的代码框架：\n\n```cpp\n#include <iostream>\nusing namespace std;\nint main(){\n    int n;\n    cin >> n;\n    // 在这里补全\n    return 0;\n}\n```",
+      "reference": "循环累加或使用公式 n*(n+1)/2。",
+      "allowCode": true,
+      "allowTest": false,
+      "grading": "ai",
+      "rubric": [
+        "正确读入 n",
+        "正确求和",
+        "输出格式正确且不输出无关提示"
+      ],
+      "language": "cpp",
+      "points": 30,
+      "explanation": "可以用循环累加 1 到 n，也可以使用公式 n*(n+1)/2。"
+    },
+    {
+      "id": "demo-q9",
+      "type": "group",
+      "stem": "阅读下面的程序，回答问题。",
+      "program": "```cpp\n#include <iostream>\nusing namespace std;\nint main(){ int x = 2; cout << x * 3; return 0; }\n```",
+      "language": "cpp",
+      "subQuestions": [
+        {
+          "id": "demo-q9-s1",
+          "type": "single",
+          "stem": "程序输出是什么？",
+          "options": [
+            "3",
+            "6",
+            "8",
+            "12"
+          ],
+          "answer": "B",
+          "points": 10,
+          "explanation": "x=2，x*3=6。"
+        },
+        {
+          "id": "demo-q9-s2",
+          "type": "single",
+          "stem": "如果把 x 改为 4，程序输出是什么？",
+          "options": [
+            "6",
+            "8",
+            "12",
+            "16"
+          ],
+          "answer": "C",
+          "points": 10,
+          "explanation": "x=4，x*3=12。"
+        }
+      ]
+    }
+  ],
+  "forbidLock": false,
+  "timeLimitMinutes": 30
+}
