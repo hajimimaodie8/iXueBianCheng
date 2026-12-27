@@ -1779,6 +1779,18 @@ SOFTWARE.
   .content-editor-actions{flex-wrap:wrap;}
 
 </style>
+<style>
+/* Desktop: the problem action row is a phone-era horizontal scroller.
+   On a wide screen wrap the buttons instead of showing a horizontal scrollbar. */
+@media (min-width: 1000px) {
+  .problembar-actions {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    overflow-y: visible;
+    padding-bottom: 0;
+  }
+}
+</style>
 </head>
 <body>
 <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">

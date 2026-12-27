@@ -1,6 +1,6 @@
 {
   "name": "ixue-biancheng-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "i学编程 Windows desktop prototype",
   "main": "main.js",
