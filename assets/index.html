@@ -3719,6 +3719,7 @@ SOFTWARE.
   var learnInlineTestState = null;
   var studyChapters = [], studyActiveId = '', contentKind = 'problem', studyImporting = false, learnTab = 'problem';
   var wrongbookTabFilter = 'all';
+  var wrongbookKindNames = { exam:'正式考试', simulation:'模拟考试', practice:'题库练习', chapter:'章节练习' };
   var studyMyNotes = [];
   var studyTab = 'content', studyNotePreview = false, studyPracticeBusy = '', studyNoteSaveTimer = null;
   try {
@@ -8574,7 +8575,7 @@ SOFTWARE.
     var feedback = w.result && w.result.feedback ? '<div class="wrongbook-answer">批改反馈：' + learnEsc(String(w.result.feedback)) + '</div>' : '';
     var explanation = q.explanation ? '<div class="wrongbook-answer">解析：' + learnMarkdown(String(q.explanation), '', { noCodeTransfer:true }) + '</div>' : '';
     var metaParts = [];
-    if (kindNames[w.sourceKind]) metaParts.push(kindNames[w.sourceKind]);
+    if (wrongbookKindNames[w.sourceKind]) metaParts.push(wrongbookKindNames[w.sourceKind]);
     if (w.wrongAt) metaParts.push(new Date(Number(w.wrongAt)).toLocaleString());
     if (w.wrongReason) metaParts.push(w.wrongReason);
     var metaHtml = metaParts.length ? '<div class="wrongbook-meta">' + learnEsc(metaParts.join(' · ')) + '</div>' : '';
@@ -8590,6 +8591,18 @@ SOFTWARE.
       '<button type="button" class="testbtn danger" data-wrongbook-delete="' + learnEsc(w.id) + '">删除</button></div>' +
       '</div>';
   }
+  function studyWrongBookSafeCardHtml(w){
+    try { return studyWrongBookCardHtml(w); }
+    catch (e) {
+      try { console.error('wrongbook card render failed', e); } catch (err) {}
+      var title = (w && (w.examTitle || w.id)) || '错题';
+      return '<div class="wrongbook-item" data-wrongbook-item="' + learnEsc(w && w.id || '') + '">' +
+        '<div class="wrongbook-item-head"><b>' + learnEsc(title) + '</b></div>' +
+        '<div class="wrongbook-stem">这道错题的数据暂时无法显示，可以删除后重新同步。</div>' +
+        '<div class="wrongbook-actions"><button type="button" class="testbtn danger" data-wrongbook-delete="' + learnEsc(w && w.id || '') + '">删除</button></div>' +
+        '</div>';
+    }
+  }
   function studyWrongBookOpen(filter){
     var items = studyWrongBookSync();
     filter = filter === 'unmastered' ? 'unmastered' : 'all';
@@ -8598,7 +8611,7 @@ SOFTWARE.
       var unmastered = items.filter(function(x){ return !x.mastered; }).length;
       modalShow('<h3>错题本</h3><div class="learn-hint">未掌握 ' + unmastered + ' 道 · 共 ' + items.length + ' 道</div>' +
         '<div class="wrongbook-toolbar"><button type="button" class="testbtn wrongbook-filter' + (filter === 'all' ? ' active' : '') + '" data-wrongbook-filter="all">全部</button><button type="button" class="testbtn wrongbook-filter' + (filter === 'unmastered' ? ' active' : '') + '" data-wrongbook-filter="unmastered">未掌握</button><button type="button" class="testbtn" id="wrongbookReviewBtn">复习未掌握</button></div>' +
-        (list.length ? '<div class="wrongbook-list">' + list.map(studyWrongBookCardHtml).join('') + '</div>' : '<div class="learn-empty">没有错题。完成并批改考试或章节练习后会出现在这里。</div>') +
+        (list.length ? '<div class="wrongbook-list">' + list.map(studyWrongBookSafeCardHtml).join('') + '</div>' : '<div class="learn-empty">没有错题。完成并批改考试或章节练习后会出现在这里。</div>') +
         '<div class="modal-actions"><button type="button" id="wrongbookClose">关闭</button></div>', 'figure-modal');
       var modal = $('modal'); if (!modal) return;
       var close = document.getElementById('wrongbookClose'); if (close) close.onclick = closeModalAnimated;
@@ -8685,7 +8698,7 @@ SOFTWARE.
     if (listEl) {
       if (!items.length) listEl.innerHTML = '<div class="learn-empty">还没有错题。完成并批改题库练习、考试或章节练习后会自动收集到这里。</div>';
       else if (!filtered.length) listEl.innerHTML = '<div class="learn-empty">当前筛选下没有错题。</div>';
-      else listEl.innerHTML = filtered.map(studyWrongBookCardHtml).join('');
+      else listEl.innerHTML = filtered.map(studyWrongBookSafeCardHtml).join('');
       listEl.querySelectorAll('[data-wrongbook-master]').forEach(function(btn){
         btn.onclick = function(){
           var id = btn.getAttribute('data-wrongbook-master');

@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
+- Fixed the wrongbook tab: a misplaced source-label variable caused card rendering to throw, leaving the old empty-state message while the header still showed the correct unmastered count. Cards now render and the 全部 filter restores all items; malformed cards get a fallback with a delete action.
 - Added an editable "AI 优化要求" field (with reset to default) to the shared content editor, covering exams, question banks, chapters, study problems, and questions; custom instructions are included in the AI request.
 - Removed the external hardware-keyboard detection feature from the Android build (native listener, JavaScript inputmode override, and related bridge methods).
 - Added subtle mobile motion: problem panel entrance, staggered learning-list rows, and staggered rounded test-result chips that fade in on completion.
