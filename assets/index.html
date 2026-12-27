@@ -718,6 +718,8 @@ SOFTWARE.
   .wrongbook-options{margin:0;padding-left:18px;font-size:12px;color:var(--text2);}
   .wrongbook-options li{white-space:pre-wrap;overflow-wrap:anywhere;}
   .wrongbook-answer{margin-top:2px;font-size:12px;line-height:1.6;color:var(--text2);}
+  .wrongbook-answer pre{margin:8px 0 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--field-bg);max-height:340px;overflow:auto;white-space:pre;font:11.5px/1.55 var(--dsh-mono,ui-monospace,monospace);}
+  .wrongbook-answer pre code{background:transparent;border:0;border-radius:0;padding:0;font:inherit;}
   .wrongbook-item details summary{cursor:pointer;font-size:12px;color:var(--text3);}
   .wrongbook-actions{display:flex;gap:6px;flex-wrap:wrap;}
   .wrongbook-actions .testbtn{height:30px;min-height:0;padding:0 9px;font-size:11.5px;border-radius:8px;}
@@ -8569,6 +8571,24 @@ SOFTWARE.
       return '<li>' + learnEsc(key) + '. ' + learnEsc(text) + '</li>';
     }).join('') + '</ul>';
   }
+  function studyWrongBookCodeBlock(text, lang){
+    var code = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    var fenced = code.trim().match(/^```[^\n]*\n([\s\S]*?)\n```\s*$/);
+    if (fenced) code = fenced[1];
+    return learnMarkdown('```' + (lang || 'cpp') + '\n' + code + '\n```', '', { noCodeTransfer:true });
+  }
+  function studyWrongBookAnswerHtml(w){
+    var q = w.q || {};
+    if (q.type === 'code') {
+      var lang = q.language || 'cpp';
+      var mine = String(w.studentAnswer == null ? '' : w.studentAnswer).trim();
+      var reference = String(q.reference || w.correctAnswer || '').trim();
+      return '<div class="wrongbook-answer"><b>我的代码：</b>' + (mine ? studyWrongBookCodeBlock(mine, lang) : '未作答') + '</div>' +
+        '<div class="wrongbook-answer"><b>参考代码：</b>' + (reference ? studyWrongBookCodeBlock(reference, lang) : '无') + '</div>';
+    }
+    return '<div class="wrongbook-answer"><b>我的答案：</b>' + learnEsc(w.studentAnswer || '未作答') + '</div>' +
+      '<div class="wrongbook-answer"><b>正确答案：</b>' + learnEsc(w.correctAnswer || '') + '</div>';
+  }
   function studyWrongBookCardHtml(w){
     var q = w.q || {};
     var options = studyWrongBookOptionsHtml(w);
@@ -8586,7 +8606,7 @@ SOFTWARE.
       programHtml +
       '<div class="wrongbook-stem">' + (q.stem ? learnMarkdown(String(q.stem), '', { noCodeTransfer:true }) : '') + '</div>' +
       options +
-      '<details><summary>查看答案</summary><div class="wrongbook-answer"><b>我的答案：</b>' + learnEsc(w.studentAnswer || '未作答') + '</div><div class="wrongbook-answer"><b>正确答案：</b>' + learnEsc(w.correctAnswer || '') + '</div>' + feedback + explanation + '</details>' +
+      '<details><summary>查看答案</summary>' + studyWrongBookAnswerHtml(w) + feedback + explanation + '</details>' +
       '<div class="wrongbook-actions"><button type="button" class="testbtn" data-wrongbook-master="' + learnEsc(w.id) + '">' + (w.mastered ? '取消已掌握' : '标记已掌握') + '</button>' +
       '<button type="button" class="testbtn danger" data-wrongbook-delete="' + learnEsc(w.id) + '">删除</button></div>' +
       '</div>';
@@ -8653,7 +8673,7 @@ SOFTWARE.
       var w = items[index], q = w.q || {};
       var options = studyWrongBookOptionsHtml(w);
       var programHtml = studyWrongBookProgramHtml(w);
-      var answer = revealed ? '<div class="wrongbook-answer"><b>我的答案：</b>' + learnEsc(w.studentAnswer || '未作答') + '</div><div class="wrongbook-answer"><b>正确答案：</b>' + learnEsc(w.correctAnswer || '') + '</div>' + (w.result && w.result.feedback ? '<div class="wrongbook-answer">批改反馈：' + learnEsc(String(w.result.feedback)) + '</div>' : '') + (q.explanation ? '<div class="wrongbook-answer">解析：' + learnMarkdown(String(q.explanation), '', { noCodeTransfer:true }) + '</div>' : '') : '';
+      var answer = revealed ? studyWrongBookAnswerHtml(w) + (w.result && w.result.feedback ? '<div class="wrongbook-answer">批改反馈：' + learnEsc(String(w.result.feedback)) + '</div>' : '') + (q.explanation ? '<div class="wrongbook-answer">解析：' + learnMarkdown(String(q.explanation), '', { noCodeTransfer:true }) + '</div>' : '') : '';
       modalShow('<h3>错题复习</h3><div class="wrongbook-review-meta">' + (index + 1) + ' / ' + items.length + ' · ' + learnEsc(w.examTitle || '练习') + '</div>' +
         programHtml +
         '<div class="wrongbook-review-question">' + (q.stem ? learnMarkdown(String(q.stem), '', { noCodeTransfer:true }) : '') + '</div>' + options + answer +

@@ -25,7 +25,7 @@ Android 端 C++ 学习与题库应用，当前版本 **1.0.0**。
 
 - 包名：`com.example.codelab`
 - versionName：`1.0.0`
-- versionCode：`186`
+- versionCode：`187`
 - 最低 Android：5.0（API 21）
 - 目标 Android：6.0（API 23）
 
