@@ -34,3 +34,10 @@ npx electron-builder --win portable --x64
 - 尚未接入本机编译器；代码运行和测试点执行依赖网络 Godbolt。
 - Android 的模块下载、后台 AI 服务和考试安全标志在桌面端不适用。
 - 数据保存在 Electron 用户目录；与手机版需要手动导入导出。
+
+## 双击无窗口时排查
+
+- 1.0.2 起窗口会立即创建显示，不再等 `ready-to-show` 才显示。
+- 启动日志：`%APPDATA%\iXueBianCheng-desktop\desktop.log`。
+- 如果日志里出现 `single-instance lock not acquired`，说明旧版本进程还在后台；先结束所有 `i学编程` / `electron` 进程，或重启电脑后再试。
+- 便携版外壳无法启动时，可解压 `iXueBianCheng-1.0.2-win-unpacked.zip`，直接运行里面的 `i学编程.exe`。

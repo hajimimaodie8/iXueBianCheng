@@ -2,6 +2,24 @@ const { app, BrowserWindow, ipcMain, dialog, shell, Menu, net } = require('elect
 const path = require('path');
 const fs = require('fs');
 
+const LOG_DIR = path.join(process.env.APPDATA || process.env.HOME || process.cwd(), 'iXueBianCheng-desktop');
+const LOG_FILE = path.join(LOG_DIR, 'desktop.log');
+function logLine(message) {
+  try {
+    fs.mkdirSync(LOG_DIR, { recursive: true });
+    fs.appendFileSync(LOG_FILE, new Date().toISOString() + ' ' + String(message) + '\n');
+  } catch (e) {}
+}
+process.on('uncaughtException', function (e) {
+  logLine('UNCAUGHT ' + (e && e.stack || e));
+  try { dialog.showErrorBox('i学编程启动失败', String(e && e.message || e)); } catch (err) {}
+  app.quit();
+});
+process.on('unhandledRejection', function (e) {
+  logLine('UNHANDLED ' + (e && e.stack || e));
+});
+logLine('main start ' + process.platform + ' ' + process.arch + ' electron ' + process.versions.electron);
+
 let mainWindow = null;
 
 function createWindow() {
@@ -12,9 +30,15 @@ function createWindow() {
     minHeight: 700,
     backgroundColor: '#0b0f14',
     title: 'i学编程',
-    icon: path.join(__dirname, 'build', 'icon.ico'),
+    icon: (function(){
+      try {
+        const externalIcon = path.join(process.resourcesPath || '', 'icon.ico');
+        if (fs.existsSync(externalIcon)) return externalIcon;
+      } catch (e) {}
+      return path.join(__dirname, 'build', 'icon.ico');
+    })(),
     autoHideMenuBar: true,
-    show: false,
+    show: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: false,
@@ -27,7 +51,22 @@ function createWindow() {
   });
 
   mainWindow.once('ready-to-show', function () {
-    mainWindow.show();
+    try { mainWindow.show(); mainWindow.focus(); } catch (e) {}
+  });
+
+  mainWindow.webContents.on('did-fail-load', function (event, code, description, url, isMainFrame) {
+    logLine('did-fail-load ' + code + ' ' + description + ' ' + url + ' main=' + isMainFrame);
+    if (isMainFrame) {
+      try { dialog.showErrorBox('页面加载失败', String(description || code)); } catch (e) {}
+    }
+  });
+  mainWindow.webContents.on('dom-ready', function () { logLine('dom-ready'); });
+  mainWindow.webContents.on('did-finish-load', function () { logLine('did-finish-load'); });
+  mainWindow.webContents.on('render-process-gone', function (event, details) {
+    logLine('render-process-gone ' + JSON.stringify(details));
+  });
+  mainWindow.webContents.on('child-process-gone', function (event, details) {
+    logLine('child-process-gone ' + JSON.stringify(details));
   });
 
   mainWindow.webContents.setWindowOpenHandler(function (details) {
@@ -52,7 +91,10 @@ function createWindow() {
     });
   } catch (e) {}
 
-  mainWindow.loadFile(path.join(__dirname, 'assets', 'index.html'));
+  mainWindow.loadFile(path.join(__dirname, 'assets', 'index.html')).catch(function (e) {
+    logLine('loadFile failed ' + (e && e.stack || e));
+    try { dialog.showErrorBox('页面加载失败', String(e && e.message || e)); } catch (err) {}
+  });
 }
 
 ipcMain.handle('desktop:save-file', async function (event, payload) {
@@ -108,9 +150,11 @@ ipcMain.handle('desktop:fetch-url', async function (event, url) {
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
+  logLine('single-instance lock not acquired; another instance is already running');
   app.quit();
 } else {
   app.on('second-instance', function () {
+    logLine('second-instance event');
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.show();
@@ -119,8 +163,9 @@ if (!gotLock) {
   });
 
   app.whenReady().then(function () {
+    logLine('app ready');
     Menu.setApplicationMenu(null);
-    createWindow();
+    try { createWindow(); } catch (e) { logLine('createWindow failed ' + (e && e.stack || e)); throw e; }
     app.on('activate', function () {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });

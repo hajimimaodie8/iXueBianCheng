@@ -1,4 +1,15 @@
 const { ipcRenderer, clipboard } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const LOG_DIR = path.join(process.env.APPDATA || process.env.HOME || process.cwd(), 'iXueBianCheng-desktop');
+function logLine(message) {
+  try {
+    fs.mkdirSync(LOG_DIR, { recursive: true });
+    fs.appendFileSync(path.join(LOG_DIR, 'desktop.log'), new Date().toISOString() + ' preload ' + String(message) + '\n');
+  } catch (e) {}
+}
+logLine('start');
+process.on('uncaughtException', function (e) { logLine('UNCAUGHT ' + (e && e.stack || e)); });
 
 function openUrl(url) {
   try { ipcRenderer.invoke('desktop:open-url', String(url || '')); } catch (e) {}
@@ -38,3 +49,4 @@ window.AndroidSaver = {
   clearPersonalFiles: function () {},
   hasHardwareKeyboard: function () { return false; }
 };
+logLine('bridge ready');

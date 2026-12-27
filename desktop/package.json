@@ -1,6 +1,6 @@
 {
   "name": "ixue-biancheng-desktop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "i学编程 Windows desktop prototype",
   "main": "main.js",
@@ -41,7 +41,13 @@
     },
     "portable": {
       "artifactName": "iXueBianCheng-${version}-portable.exe"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "build/icon.ico",
+        "to": "icon.ico"
+      }
+    ]
   },
   "author": "iXueBianCheng"
 }

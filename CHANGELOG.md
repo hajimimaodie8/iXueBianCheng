@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
+- Desktop 1.0.2: show the window immediately, add startup/page-load logging, show load errors, move the window icon outside app.asar, and publish a win-unpacked ZIP as a fallback for portable-wrapper startup failures.
 - Desktop 1.0.1: removed the phone-style horizontal scroller under the problem action buttons; buttons wrap on wide screens instead of showing a horizontal scrollbar.
 - Added a Windows desktop prototype (Electron): desktop window, file import/save, clipboard and cross-origin webpage fetch bridge. It reuses the existing HTML UI; code running/testing still uses the Godbolt network compiler until local toolchains are integrated.
 - Added external hardware keyboard detection (including hot-plug): when a physical keyboard is present, editable fields get inputmode=none and the soft keyboard is hidden with WebView focus fallback; disconnecting restores normal soft keyboard behavior.
