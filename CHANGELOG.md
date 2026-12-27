@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
+- Removed the external hardware-keyboard detection feature from the Android build (native listener, JavaScript inputmode override, and related bridge methods).
 - Added subtle mobile motion: problem panel entrance, staggered learning-list rows, and staggered rounded test-result chips that fade in on completion.
 - Removed the duplicated sample-input/output summary from the problem panel and the main-panel edit button; test verdicts now display as wrapped rounded status chips instead of a single line of text.
 - Desktop 1.0.2: show the window immediately, add startup/page-load logging, show load errors, move the window icon outside app.asar, and publish a win-unpacked ZIP as a fallback for portable-wrapper startup failures.
