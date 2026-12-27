@@ -7,14 +7,20 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.provider.OpenableColumns;
 import android.graphics.Color;
+import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Base64;
+import android.view.InputDevice;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -63,11 +69,20 @@ public class MainActivity extends Activity {
     private static CompilerStore compilerStore;
     private LocalRuntime localRuntime;
     private static Context appContext;
+    private InputManager inputManager;
+    private InputManager.InputDeviceListener inputDeviceListener;
+    private boolean inputDeviceListenerRegistered = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         appContext = getApplicationContext();
+        inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
+        inputDeviceListener = new InputManager.InputDeviceListener() {
+            @Override public void onInputDeviceAdded(int deviceId) { notifyHardwareKeyboard(); }
+            @Override public void onInputDeviceRemoved(int deviceId) { notifyHardwareKeyboard(); }
+            @Override public void onInputDeviceChanged(int deviceId) { notifyHardwareKeyboard(); }
+        };
         webView = new WebView(this);
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -94,6 +109,11 @@ public class MainActivity extends Activity {
                 WebResourceResponse module = serveModuleFile(request == null ? null : request.getUrl());
                 if (module != null) return module;
                 return super.shouldInterceptRequest(view, request);
+            }
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                notifyHardwareKeyboard();
             }
         });
         webView.addJavascriptInterface(new Saver(), "AndroidSaver");
@@ -123,6 +143,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        unregisterInputDeviceListener();
         if (activeWebView == webView) activeWebView = null;
         if (localRuntime != null) localRuntime.stopAll();
         super.onDestroy();
@@ -151,6 +172,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        unregisterInputDeviceListener();
         if (webView != null) {
             try {
                 webView.evaluateJavascript("(function(){ try { if (window.__onAppBackground) return window.__onAppBackground(); } catch(e){} })()", null);
@@ -166,6 +188,8 @@ public class MainActivity extends Activity {
                 webView.evaluateJavascript("(function(){ try { if (window.__onAppResume) return window.__onAppResume(); } catch(e){} })()", null);
             } catch (Exception ignored) {}
         }
+        registerInputDeviceListener();
+        notifyHardwareKeyboard();
     }
 
     @Override
@@ -417,7 +441,84 @@ public class MainActivity extends Activity {
                 new ByteArrayInputStream("module not downloaded".getBytes(StandardCharsets.UTF_8)));
     }
 
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        notifyHardwareKeyboard();
+    }
+
+    private void registerInputDeviceListener() {
+        if (inputManager == null || inputDeviceListener == null || inputDeviceListenerRegistered) return;
+        try {
+            inputManager.registerInputDeviceListener(inputDeviceListener, new Handler(Looper.getMainLooper()));
+            inputDeviceListenerRegistered = true;
+        } catch (Exception ignored) {}
+    }
+
+    private void unregisterInputDeviceListener() {
+        if (inputManager == null || inputDeviceListener == null || !inputDeviceListenerRegistered) return;
+        try { inputManager.unregisterInputDeviceListener(inputDeviceListener); } catch (Exception ignored) {}
+        inputDeviceListenerRegistered = false;
+    }
+
+    private boolean hasHardwareKeyboard() {
+        try {
+            InputManager im = inputManager != null ? inputManager : (InputManager) getSystemService(Context.INPUT_SERVICE);
+            if (im != null) {
+                int[] ids = im.getInputDeviceIds();
+                if (ids != null) {
+                    for (int id : ids) {
+                        InputDevice device = im.getInputDevice(id);
+                        if (device == null || device.isVirtual()) continue;
+                        int sources = device.getSources();
+                        boolean hasKeyboard = (sources & InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD;
+                        if (hasKeyboard && device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_NONE) return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        try {
+            return getResources().getConfiguration().hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void hideSoftKeyboard() {
+        try {
+            if (webView == null) return;
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(webView.getWindowToken(), 0);
+        } catch (Exception ignored) {}
+    }
+
+    private void notifyHardwareKeyboard() {
+        if (webView == null) return;
+        webView.post(new Runnable() {
+            @Override public void run() {
+                if (webView == null) return;
+                final boolean connected = hasHardwareKeyboard();
+                try {
+                    webView.evaluateJavascript("window.__setHardwareKeyboard && window.__setHardwareKeyboard(" + (connected ? "true" : "false") + ");", null);
+                } catch (Exception ignored) {}
+                if (connected) hideSoftKeyboard();
+            }
+        });
+    }
+
     private class Saver {
+        @JavascriptInterface
+        public boolean hasHardwareKeyboard() {
+            return MainActivity.this.hasHardwareKeyboard();
+        }
+
+        @JavascriptInterface
+        public void hideKeyboard() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { hideSoftKeyboard(); }
+            });
+        }
+
         @JavascriptInterface
         public void setThemeIcon(final String theme) {
             pendingIconTheme = theme;

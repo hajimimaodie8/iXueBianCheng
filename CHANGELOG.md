@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
+- Added external hardware keyboard detection (including hot-plug): when a physical keyboard is present, editable fields get inputmode=none and the soft keyboard is hidden with WebView focus fallback; disconnecting restores normal soft keyboard behavior.
 - Problem import now has exactly two source tabs: “网站题目” (Luogu/other site links) and “导入题目” (local files). Problem source chips are normalized to the same two labels; legacy “自制压轴题”/site-specific labels are migrated.
 - Compacted ordinary problem samples into one tight row per sample and show only the first two in the problem bar while keeping every test point for actual testing. Problem test results now render as a single compact row of AC/WA/TLE status words rather than one row per test point. Added an “编辑题目” button in the problem bar; saving clears stale inline test results.
 - Changed problem testing to run directly inside the problem bar: “测试本题” now uses the problem’s samples, shows AC/WA/TLE/RE per test point in place, and no longer opens the test screen or changes the test bench. Ordinary problem import now replaces tests with the imported problem’s samples and replaces a same-title local problem, avoiding test-point pile-up. The spiral matrix example keeps 20 test points and displays only the first two samples.

@@ -2122,6 +2122,7 @@ SOFTWARE.
         '<li><b>帮助</b>：使用说明在设置 → 帮助中；题目模式导入区有“打开洛谷”录题入口。</li>' +
         '<li><b>洛谷账号</b>：在设置里填写洛谷 UID 绑定，只在本机保存 UID，不保存密码或 Cookie；可解绑或打开个人主页</li>' +
         '<li><b>学习中心</b>：顶部“学习中心”打开，分为题目模式、学习模式、我的笔记、考试模式和题库模式</li>' +
+        '<li><b>外接键盘</b>：检测到平板/设备连接硬件键盘（含热插拔）时，自动停用输入框的软键盘，断开后恢复；页面输入框使用 inputmode=none，并配合原生隐藏软键盘。</li>' +
         '<li><b>题目模式</b>：添加题目只有“网站题目”和“导入题目”两个来源标签。网站题目支持洛谷题号、洛谷链接和其他网站链接；导入题目支持 JSON、Markdown、TXT、Word、PDF、图片。题目栏只展示前 2 个样例（每行一个），但实际保留并测试全部样例（最多 50 个）；“测试本题”直接在题目栏测试，结果用一排 AC/WA/TLE 状态显示，不打开测试台；“编辑题目”可修改题面并保存；题目栏下方分隔条可上下拖动调整高度，最大与代码区同高</li>' +
         '<li><b>学习模式</b>：支持大/小章节切换、章节内容、章节笔记和章节练习；章节练习在右侧学习栏内完成并批改，不打开考试界面。笔记支持可视块编辑、粗体/标题/要点、代码框、表格、内存图（从下往上）、寄存器、栈、队列、链表、哈希表、树状图和导入错题</li>' +
         '<li><b>彩蛋弹幕</b>：顶部提示条按当前语言循环滚动趣味提示；右侧“管理弹幕”可按行编辑当前语言的提示，配置自动保存</li>' +
@@ -14758,6 +14759,111 @@ SOFTWARE.
   window.__appMissingKeyToast = function(){
     window.__appToast('API Key 未配置！', 4200);
   };
+})();
+</script>
+<script>
+(function(){
+  var hardwareOn = false;
+  var observer = null;
+  var SELECTOR = 'input, textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"], [role="textbox"]';
+  var ORIGINAL_ATTR = 'data-dsh-hw-inputmode';
+
+  function apply(el){
+    if (!el || el.nodeType !== 1) return;
+    if (el.matches && el.matches(SELECTOR)) {
+      if (!el.hasAttribute(ORIGINAL_ATTR)) {
+        var original = el.getAttribute('inputmode');
+        el.setAttribute(ORIGINAL_ATTR, original === null ? '__DSH_NO_INPUTMODE__' : original);
+      }
+      if (el.getAttribute('inputmode') !== 'none') el.setAttribute('inputmode', 'none');
+    }
+    if (el.querySelectorAll) {
+      var nodes = el.querySelectorAll(SELECTOR);
+      for (var i = 0; i < nodes.length; i++) apply(nodes[i]);
+    }
+  }
+
+  function restore(el){
+    if (!el || el.nodeType !== 1) return;
+    if (el.hasAttribute(ORIGINAL_ATTR)) {
+      var original = el.getAttribute(ORIGINAL_ATTR);
+      if (original === '__DSH_NO_INPUTMODE__') el.removeAttribute('inputmode');
+      else el.setAttribute('inputmode', original);
+      el.removeAttribute(ORIGINAL_ATTR);
+    }
+    if (el.querySelectorAll) {
+      var nodes = el.querySelectorAll('[' + ORIGINAL_ATTR + ']');
+      for (var i = 0; i < nodes.length; i++) restore(nodes[i]);
+    }
+  }
+
+  function scanNode(node){
+    if (!node || node.nodeType !== 1) return;
+    apply(node);
+  }
+
+  function startObserver(){
+    if (observer || !window.MutationObserver || !document.documentElement) return;
+    observer = new MutationObserver(function(mutations){
+      if (!hardwareOn) return;
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes || [];
+        for (var j = 0; j < added.length; j++) {
+          var node = added[j];
+          if (node.nodeType === 1) scanNode(node);
+        }
+      }
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
+
+  function stopObserver(){
+    if (!observer) return;
+    try { observer.disconnect(); } catch (e) {}
+    observer = null;
+  }
+
+  function hideSoftKeyboardSoon(){
+    try {
+      if (window.AndroidSaver && typeof AndroidSaver.hideKeyboard === 'function') AndroidSaver.hideKeyboard();
+    } catch (e) {}
+    window.setTimeout(function(){
+      if (!hardwareOn) return;
+      try {
+        if (window.AndroidSaver && typeof AndroidSaver.hideKeyboard === 'function') AndroidSaver.hideKeyboard();
+      } catch (e) {}
+    }, 120);
+  }
+
+  function setHardwareKeyboard(on){
+    on = !!on;
+    if (hardwareOn === on) return;
+    hardwareOn = on;
+    document.documentElement.classList.toggle('hardware-keyboard', on);
+    if (on) {
+      apply(document.documentElement);
+      startObserver();
+      hideSoftKeyboardSoon();
+      if (window.__appToast) window.__appToast('检测到外接键盘，已停用自动弹出的软键盘', 2600);
+    } else {
+      stopObserver();
+      restore(document.documentElement);
+      if (window.__appToast) window.__appToast('外接键盘已断开，恢复自动软键盘', 2200);
+    }
+  }
+
+  document.addEventListener('focusin', function(e){
+    if (!hardwareOn || !e || !e.target) return;
+    apply(e.target);
+    hideSoftKeyboardSoon();
+  }, true);
+
+  window.__setHardwareKeyboard = setHardwareKeyboard;
+  try {
+    if (window.AndroidSaver && typeof AndroidSaver.hasHardwareKeyboard === 'function') {
+      setHardwareKeyboard(!!AndroidSaver.hasHardwareKeyboard());
+    }
+  } catch (e) {}
 })();
 </script>
 <script>
