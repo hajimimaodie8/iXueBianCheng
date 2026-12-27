@@ -1779,6 +1779,9 @@ SOFTWARE.
   .content-editor-msg.err{color:var(--test-bad);}
   .content-editor-msg.ok{color:var(--test-good,var(--accent));}
   .content-editor-actions{flex-wrap:wrap;}
+  .content-editor-ai-field{margin:10px 0 0;}
+  .content-editor-ai-field textarea{min-height:84px;max-height:30vh;resize:vertical;}
+  .content-editor-ai-hint{margin:6px 0 8px;}
 
 </style>
 </head>
@@ -2180,7 +2183,7 @@ SOFTWARE.
         '<li><b>隐藏得分要点</b>：AI 阅卷题可配置 rubric 隐藏评分要点，阅读时不显示，批阅时作为 AI 参考，不放入题干</li>' +
         '<li><b>AI 批改</b>：提交试卷后客观题自动评分，测试点题自动运行，编程题/简答题调用 AI API；未设置 Key 时 AI 部分不批改</li>' +
         '<li><b>模块管理</b>：顶部“模块”打开可选模块管理器；除本地编译器运行时、C/C++、Java、C#、调试器等模块外，PDF 文本解析（PDF.js）和 OCR 图片/扫描件识别（Tesseract.js + 中文/英文模型）也作为可选模块按需下载，不下载不影响 Word/Markdown/TXT 导入和普通在线编译。模块可断点续传、镜像测速和校验大小/SHA256，也可从手机导入已下载文件。</li>' +
-        '<li><b>内容编辑器</b>：考试、题库、学习章节、学习题目列表的“编辑”入口可修改 JSON、题干/说明/章节内容/笔记，并调整代码题是否允许代码编辑器、是否允许自测、锁定和章节锁定等权限；“AI 优化”只整理 Markdown、代码缩进和 KaTeX 数学公式，不改题意、答案或测试点</li>' +
+        '<li><b>内容编辑器</b>：考试、题库、学习章节、学习题目列表的“编辑”入口可修改 JSON、题干/说明/章节内容/笔记，并调整代码题是否允许代码编辑器、是否允许自测、锁定和章节锁定等权限；“AI 优化”可编辑优化要求；不填写时默认只整理 Markdown、代码缩进和 KaTeX 数学公式，不改题意、答案或测试点</li>' +
         '<li><b>CMD 交互 / 调试</b>：安装包内支持 C/C++、Python、Java、C# 本地运行；首次使用会解压对应模块。C/C++ 调试显示在右侧，带当前行黄色箭头、变量、调用栈和步进按钮；点击左侧行号添加断点，长按设置条件断点。Python 用 pdb 交互终端；Java/C# 暂未接入调试</li>' +
         '<li><b>导出 AI JSON</b>：考试、题库、学习章节、学习题目列表旁的“导出”按钮可把已导入内容导出为可再次导入的 JSON 文件</li>' +
         '<li><b>滚动衔接</b>：题目栏/学习栏、弹窗和其他内部列表只有在手势开始时已经滚到顶部或底部，继续滑才会滚动外层或主页面；如果手势过程中才滑到边界，就在边界停住，不会突然带动主页面，需要再次滑动才会继续滚外层。手势开始时已到边界并接手外层时保留惯性</li>' +
@@ -11997,12 +12000,16 @@ SOFTWARE.
     return !!(q && q.type === 'code');
   }
 
-  function contentEditorAiPrompt(kind, data){
+  function contentEditorAiDefaultInstruction(kind){
+    return '优化 Markdown 排版、代码缩进和 KaTeX 数学公式；保持原意、题目数量与顺序、答案、参考答案、分值、测试点、评分方式和题目结构不变。';
+  }
+  function contentEditorAiPrompt(kind, data, instruction){
+    var custom = String(instruction || '').trim();
     var lines = [
-      '你是 i学编程的内容排版校对器。请只优化下面 JSON 的 Markdown 排版、代码缩进和数学公式，不要改变内容含义。',
+      '你是 i学编程的内容优化助手。默认只优化下面 JSON 的 Markdown 排版、代码缩进和数学公式；如果用户另有明确要求，按用户要求处理，但不得改变答案、分值、测试点、题目数量、选项数量和结构。',
       '输出必须是一个完整、可直接 JSON.parse 的 JSON 对象；不要输出 Markdown 代码围栏，不要输出解释，不要省略字段，不要用省略号，不要截断。',
-      '必须保持：题目数量、题目顺序、选项顺序、题干原文、答案、参考答案、分值、测试点、评分方式、权限字段、id、group/sharedProgram/subQuestions 结构、题库练习配置、章节结构、标题。',
-      '可以优化：题干、选项、解析、参考答案、章节正文、章节笔记中的 Markdown 排版；代码缩进；数学表达。',
+      '必须保持：题目数量、题目顺序、选项顺序、答案、参考答案、分值、测试点、评分方式、权限字段、id、group/sharedProgram/subQuestions 结构、题库练习配置、章节结构。除非用户明确要求，否则保持标题、题干、选项、解析、参考答案、章节正文和笔记的原意。',
+      '默认可以优化：题干、选项、解析、参考答案、章节正文、章节笔记中的 Markdown 排版；代码缩进；数学表达。',
       '排版规则：',
       '- 代码必须放进 Markdown 代码围栏并保持正确缩进；去掉 Word 自动行号（如 1) 2) 或 1. 2.）。代码内容和代码逻辑不能改。',
       '- 选项文本中的换行、连续空格、行首缩进和制表符可能是题目故意设计的输出对齐（例如 setw）；必须原样保留，不得 trim、压缩、合并行或当成多余排版。',
@@ -12013,6 +12020,9 @@ SOFTWARE.
       '- 不要为了美观改写题意或编造解析；原文没有的内容不要新增。',
       '按原 JSON 结构输出完整结果。'
     ];
+    if (custom) {
+      lines.splice(1, 0, '用户自定义优化要求（在不违反下面的输出格式和保护字段的前提下优先满足）：\n' + custom);
+    }
     if (kind === 'exam' || kind === 'bank') {
       lines.push('这是考试/题库 JSON；保留 title、description、forbidLock、timeLimitMinutes、questions、practiceConfig 等全部字段。description 必须保持简短，禁止把题目或整篇原文放入；如果超过 300 字或包含题目，压缩为简短考试说明。');
     } else if (kind === 'chapter') {
@@ -12033,7 +12043,7 @@ SOFTWARE.
     var editorTitle = opts.title || '内容编辑器';
     var draft = JSON.parse(JSON.stringify(opts.data || {}));
     var fields = contentEditorFields(kind);
-    var editorState = { aiBusy:false, saving:false, timer:null, json:null, msg:null, perms:null, aiBtn:null, saveBtn:null };
+    var editorState = { aiBusy:false, saving:false, timer:null, json:null, msg:null, perms:null, aiBtn:null, aiPrompt:null, aiReset:null, saveBtn:null };
 
     function showMsg(text, cls){
       if (!editorState.msg) return;
@@ -12180,6 +12190,10 @@ SOFTWARE.
         if (!Array.isArray(original.questions) || !Array.isArray(parsed.questions)) throw new Error('AI 优化结果缺少 questions 数组');
         if (original.questions.length !== parsed.questions.length) throw new Error('AI 优化结果题目数量发生变化，已取消，原内容未改动');
         var out = JSON.parse(JSON.stringify(original));
+        if (typeof parsed.title === 'string' && parsed.title.trim() !== '') out.title = parsed.title;
+        if (typeof parsed.description === 'string') out.description = parsed.description;
+        if (parsed.timeLimitMinutes != null && isFinite(Number(parsed.timeLimitMinutes))) out.timeLimitMinutes = Number(parsed.timeLimitMinutes);
+        if (typeof parsed.forbidLock === 'boolean') out.forbidLock = parsed.forbidLock;
         out.questions = original.questions.map(function(q, i){ return mergeAiQuestion(q, parsed.questions[i]); });
         return out;
       }
@@ -12189,6 +12203,9 @@ SOFTWARE.
           if (!Array.isArray(parsed.questions) || original.questions.length !== parsed.questions.length) throw new Error('AI 优化结果题目数量发生变化，已取消，原内容未改动');
           outChapter.questions = original.questions.map(function(q, i){ return mergeAiQuestion(q, parsed.questions[i]); });
         }
+        if (typeof parsed.title === 'string' && parsed.title.trim() !== '') outChapter.title = parsed.title;
+        if (typeof parsed.largeTitle === 'string') outChapter.largeTitle = parsed.largeTitle;
+        if (typeof parsed.locked === 'boolean') outChapter.locked = parsed.locked;
         if (typeof parsed.content === 'string' && parsed.content.trim() !== '') outChapter.content = parsed.content;
         if (typeof parsed.note === 'string' && parsed.note.trim() !== '') outChapter.note = parsed.note;
         return outChapter;
@@ -12202,10 +12219,12 @@ SOFTWARE.
       if (!current) return;
       var key = (typeof window.__aiGetKey === 'function') ? window.__aiGetKey() : '';
       if (!key) { showMsg('请先在“API Key 配置”里填写 API Key。', 'err'); return; }
+      var instruction = editorState.aiPrompt ? String(editorState.aiPrompt.value || '').trim() : '';
+      if (!instruction) instruction = contentEditorAiDefaultInstruction(kind);
       editorState.aiBusy = true;
       if (editorState.aiBtn) editorState.aiBtn.disabled = true;
       if (editorState.saveBtn) editorState.saveBtn.disabled = true;
-      showMsg('AI 正在优化排版和公式，请稍候…', '');
+      showMsg('AI 正在按优化要求处理，请稍候…', '');
       try {
         var res = await window.__aiFetchJson((window.__aiEndpoint ? window.__aiEndpoint() : 'https://api.deepseek.com/chat/completions'), {
           method: 'POST',
@@ -12215,7 +12234,7 @@ SOFTWARE.
             temperature: 0.1,
             max_tokens: 32000,
             response_format: { type: 'json_object' },
-            messages: [{ role: 'user', content: contentEditorAiPrompt(kind, current) }]
+            messages: [{ role: 'user', content: contentEditorAiPrompt(kind, current, instruction) }]
           })
         });
         if (!res.ok) throw new Error('AI 优化失败（HTTP ' + res.status + '）');
@@ -12296,9 +12315,12 @@ SOFTWARE.
       '<details class="content-editor-advanced"><summary>高级模式（完整 JSON）</summary>' +
         '<label class="content-editor-field"><span>完整 JSON</span><textarea id="contentEditorJson" class="content-editor-json" spellcheck="false"></textarea></label>' +
       '</details>' +
+      '<label class="content-editor-field content-editor-ai-field"><span>AI 优化要求</span><textarea id="contentEditorAiPrompt" spellcheck="false" aria-label="AI 优化要求">' + learnEsc(contentEditorAiDefaultInstruction(kind)) + '</textarea></label>' +
+      '<p class="learn-hint content-editor-ai-hint">可自己编辑优化要求；不填写时默认只整理排版、代码缩进和数学公式。</p>' +
       '<div id="contentEditorMsg" class="content-editor-msg" hidden></div>' +
       '<div class="modal-actions content-editor-actions">' +
         '<button type="button" class="testbtn" id="contentEditorAiBtn">AI 优化</button>' +
+        '<button type="button" class="testbtn" id="contentEditorAiReset">恢复默认要求</button>' +
         '<button type="button" id="contentEditorCancel">取消</button>' +
         '<button type="button" class="primary" id="contentEditorSave">保存</button>' +
       '</div>', 'content-editor-modal');
@@ -12308,6 +12330,8 @@ SOFTWARE.
     editorState.msg = card.querySelector('#contentEditorMsg');
     editorState.perms = card.querySelector('#contentEditorPerms');
     editorState.aiBtn = card.querySelector('#contentEditorAiBtn');
+    editorState.aiPrompt = card.querySelector('#contentEditorAiPrompt');
+    editorState.aiReset = card.querySelector('#contentEditorAiReset');
     editorState.saveBtn = card.querySelector('#contentEditorSave');
     setTextFromDraft();
     renderPermissions();
@@ -12367,6 +12391,7 @@ SOFTWARE.
         return;
       }
       if (t.id === 'contentEditorAiBtn') { aiOptimize(); return; }
+      if (t.id === 'contentEditorAiReset') { if (editorState.aiPrompt) editorState.aiPrompt.value = contentEditorAiDefaultInstruction(kind); return; }
       if (t.id === 'contentEditorClose') { cancelEditor(); return; }
       if (t.id === 'contentEditorCancel') { cancelEditor(); return; }
       if (t.id === 'contentEditorSave') { saveEditor(); return; }

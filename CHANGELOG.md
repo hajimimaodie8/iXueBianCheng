@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - First packaged release of the Android app.
+- Added an editable "AI 优化要求" field (with reset to default) to the shared content editor, covering exams, question banks, chapters, study problems, and questions; custom instructions are included in the AI request.
 - Removed the external hardware-keyboard detection feature from the Android build (native listener, JavaScript inputmode override, and related bridge methods).
 - Added subtle mobile motion: problem panel entrance, staggered learning-list rows, and staggered rounded test-result chips that fade in on completion.
 - Removed the duplicated sample-input/output summary from the problem panel and the main-panel edit button; test verdicts now display as wrapped rounded status chips instead of a single line of text.
